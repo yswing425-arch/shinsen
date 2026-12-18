@@ -1,0 +1,253 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#162f35"><title>陣録 ｜ 真戦 管理帳</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="192.png">
+<style>
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#e4e7e2;color:#19363a;font:14px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;overflow-wrap:anywhere}
+#shell,nav{max-width:620px;margin:auto;background:#f7f5ee}#shell{min-height:100dvh;padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+header,.row,.bar,nav{display:flex;align-items:center;gap:10px}.bar,header{justify-content:space-between}
+header{padding:calc(12px + env(safe-area-inset-top)) 17px 12px;background:#162f35;color:#fff5dc}header strong,h1,.hero b{font-family:"Hiragino Mincho ProN","Noto Serif CJK JP",serif;letter-spacing:.09em;font-size:22px}header img{width:40px}header select{width:auto;background:#2b4548;color:white;border:0;padding:8px;max-width:42%}
+main{padding:0 16px}button,input,select,textarea{font:inherit;color:inherit;border:0;border-radius:10px;min-height:44px}button{padding:10px 13px;background:#e6ece7;font-weight:600;cursor:pointer;touch-action:manipulation}button:active{opacity:.68}input,select,textarea{width:100%;padding:10px;border:1px solid #d7dbd5;background:white;font-size:16px}textarea{height:78px}label{display:block;font-weight:600;margin:12px 0 4px;font-size:13px}label>*{display:block;margin-top:5px}
+h1{margin:20px 0 12px;font-size:23px}h2{font-size:16px;margin:20px 0 10px}p{margin:6px 0}small,.hint{color:#647674;font-size:12px;font-weight:400}
+.hero{position:relative;margin:0 -16px;padding:21px 19px 37px;background:#213e42;color:white;isolation:isolate;overflow:hidden}.hero svg{position:absolute;right:0;bottom:0;height:100%;z-index:-1}.hero b{display:block;font-size:27px}.hero span{color:#efce92;font-size:12px;letter-spacing:.14em}.hero p{font-size:13px;color:#edeadf}
+.grid,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stats{display:grid;grid-template-columns:repeat(3,1fr);position:relative;margin:-21px 0 16px;background:#fffefa;box-shadow:0 5px 13px #1831300d;border-radius:14px;padding:13px 0}.stats button{background:none;padding:0;border-radius:0}.stats button+button{border-left:1px solid #e6e6db}.stats b{display:block;font-size:24px;line-height:1.3}
+.card,details,.item{display:block;background:#fffefa;border:1px solid #e4e4da;border-radius:14px;padding:14px;margin:9px 0;width:100%;text-align:left}
+.item{margin:0;display:flex;gap:9px;align-items:center}.item b{display:block}.card strong{font-size:16px}.grid .item{padding:12px 9px}.ico{color:#b45131;background:#faecdd;border-radius:11px;padding:9px;display:flex;flex:none}svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}.hero svg{width:auto;stroke:none}
+nav{position:fixed;bottom:0;left:0;right:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-top:1px solid #dadfd9;background:#fffefa;gap:0;z-index:1}nav button{flex:1;font-size:11px;padding:6px 0;color:#667674;background:none}nav svg{display:block;margin:0 auto 3px}nav .active{color:#a84224;background:#fbefe4}
+.primary,.active{background:#1b5150;color:white}.accent{background:#af472a;color:white}.danger,.warn{color:#a13c22;background:#fff0e4}.warn{padding:10px;border-radius:8px}.wide{width:100%;margin-top:10px}.tabs{display:flex;gap:5px;margin:10px 0}.tabs button{flex:1;padding:8px 2px;font-size:13px}.tag{background:#e2efe9;color:#245b4c;border-radius:6px;padding:4px 7px;font-size:12px;white-space:nowrap}.badge{background:#24484a;color:#fce0a9;border-radius:10px;display:grid;place-items:center;min-width:39px;height:43px;font:700 20px serif}.line{border-bottom:1px solid #eeeae0;padding:10px 0}.line:last-child{border:0}.fill{flex:1}.muted{background:none;color:#386461;padding:5px}.pic{width:100%;border-radius:9px}summary{cursor:pointer;font-weight:bold}
+dialog{border:none;border-radius:20px;color:inherit;background:#f7f5ee;width:min(96%,540px);max-height:90dvh;padding:0 16px 18px}dialog::backdrop{background:#0d2225ad}dialog .top{position:sticky;top:0;background:#f7f5ee;z-index:1;padding:9px 0}dialog h2{margin:0}#toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);color:white;background:#173b3c;padding:10px 18px;border-radius:12px;z-index:3;max-width:90%;width:max-content}#toast:empty{display:none}
+</style></head>
+<body><div id="shell"><header><div class="row"><img src="192.png" alt=""><strong>陣録</strong><small style="color:#deceaa">真戦 管理帳</small></div><select id="season" aria-label="シーズン"></select></header><main>端末の記録を読み込んでいます…</main><nav></nav></div><dialog id="modal"></dialog><div id="toast" role="status"></div>
+<script>
+'use strict'
+const $=s=>document.querySelector(s), main=$('main'),modal=$('dialog'), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const icons=[
+'M3 11 12 3l9 8M5 10v11h14V10M10 21v-7h4v7',
+'M4 5q4-2 8 1 4-3 8-1v15q-4-2-8 0-4-2-8 0ZM12 6v14',
+'M12 2l5 5-5 5-5-5ZM6 12l5 5-5 5-5-5ZM18 12l5 5-5 5-5-5Z',
+'M3 20h18M6 16v-5M12 16V4M18 16V8',
+'M3 7h18v4H3ZM5 11v10h14V11M12 7v14M12 7Q4 6 7 3q3-2 5 4Q20 6 17 3q-3-2-5 4',
+'M3 6h9m4 0h5M3 12h4m4 0h10M3 18h11m4 0h3M12 4v4M7 10v4M14 16v4',
+'M4 4h16v16H4ZM12 8v8M8 12h8']
+const ico=i=>'<svg viewBox="0 0 24 24"><path d="'+icons[i]+'"/></svg>'
+const art=`<svg viewBox="0 0 420 166" aria-hidden="true"><defs><linearGradient id="sky"><stop stop-color="#213e42"/><stop offset="1" stop-color="#778482"/></linearGradient><linearGradient id="mist"><stop offset=".25" stop-color="#213e42"/><stop offset="1" stop-color="#213e42" stop-opacity="0"/></linearGradient></defs>
+<path fill="url(#sky)" d="M0 0H420V166H0Z"/><circle fill="#f2ac70" cx="340" cy="61" r="40"/>
+<path fill="#c3bd9e" opacity=".65" d="M200 88l63-41 45 37 54-28 25 8 33-32v134H200Z"/><path fill="#537174" d="M100 110l146-47 65 38 66-25 43 18v72H100Z"/>
+<path fill="#263f42" d="M130 122l105-37 43 20 60-1 82-36v98H130Z"/>
+<g fill="#172e33"><path d="M150 166l128-55 39-5 33 8 70-17v69Z"/>
+${[0,1,2].map(i=>`<g transform="translate(311 ${46+i*19}) scale(${1+i*.27} 1)"><path fill="#ddd0b1" d="M-17 5h34v17h-34Z"/><path d="M-27 6Q-15 5 0-8Q15 5 27 6L19 10H-19Z M-12 11h4v6h-4Zm10 0h4v6h-4Zm10 0h4v6h-4Z"/></g>`).join('')}
+<path d="M310 42V21h2v2l17 3-17 4v12ZM279 102h64l8 18h-84Z"/>
+${[242,367,391,404,255,216].map((x,i)=>`<path transform="translate(${x} ${94-i%4*7})" d="M0-26l-9 20h5l-12 17h9l-12 13h38L7 11h9L4-6h5Z"/>`).join('')}</g><path fill="url(#mist)" d="M0 0H300V166H0Z"/></svg>`
+const names=['本陣','図鑑','編成','戦報','登用','設定'],kinds=['武将','戦法'],sources=['過去の会話','手入力','ゲーム内','公式発表','非公式検証'],rare=['未確認','レア天','対象外']
+const seeds=['豊臣秀吉 福島正則 ねね 毛利元就 本願寺顕如 今川義元 柴田勝家 立花道雪 寿桂尼 十河一存 小島弥太郎 浅井長政 北条綱成 黒田官兵衛 伊達晴宗 相良義陽 浦上宗景 堀直政 石川数正 藤林正保 種子島時尭 島津義久 内藤昌豊 上泉信綱 柳生宗厳 北条氏康 織田信長 高橋紹運 長野業正 宇佐美定満 鈴木佐大夫 島津貴久 三好実休 柿崎景家 お市','気炎万丈 戦意消沈 気勢衝天 深慮遠謀 罵詈雑言 破天の轟 会盟の陣 大器の萌芽 警戒周到 家中整序 水攻干計 運勝の鼻 破竹之勢 疾風迅雷 一力当先 縦横馳突 乗勝追撃 理非曲直 回天転運 七十二の計 城盗り 鉄砲僧兵 一上一下 百術千慮 神妙剣 燕飛']
+const empty=name=>({name,levels:{},teams:Array(6).fill(null),plans:[],reports:[],draws:[],pools:[]})
+const fresh=()=>({schema:1,rev:0,idx:0,cards:seeds.flatMap((s,k)=>s.split(' ').map((name,i)=>({id:'c'+k+'x'+i,k,name,owned:false,rank:'',rare:rare[0],source:sources[0],note:'',teach:false}))),seasons:[empty('S6')]})
+let db,D,S,page=0,kind=0,filter=0,q='',unit=-1,pool=-1,timer,busy=false
+const uid=()=>crypto.randomUUID(),card=id=>D.cards.find(c=>c.id===id),nm=id=>card(id)?.name||'未設定', day=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
+function show(msg){$('#toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',2400)}
+function init(){
+ const r=indexedDB.open('jinroku:'+new URL('.',location.href).pathname,1)
+ r.onupgradeneeded=()=>r.result.createObjectStore('store')
+ r.onerror=()=>main.textContent='保存領域を開けません。通常のSafariで開き直してください。'
+ r.onsuccess=()=>{db=r.result;const g=db.transaction('store').objectStore('store').get('data')
+ g.onsuccess=()=>{D=g.result||fresh();render()}
+ g.onerror=()=>main.textContent='読込エラー。再起動してください。'}
+}
+async function save(fn,msg='保存しました'){
+ if(busy)return;busy=true
+ const old=structuredClone(D)
+ try{
+ fn();D.rev=old.rev+1
+ await new Promise((ok,no)=>{
+ const t=db.transaction('store','readwrite'),s=t.objectStore('store'),g=s.get('data')
+ t.oncomplete=ok;t.onabort=()=>no(Error('保存できません。空き容量を確認するか、他の画面を閉じて再読み込みしてください。'))
+ g.onsuccess=()=>{if((g.result?.rev??0)!==old.rev)t.abort();else s.put(D,'data')}
+ })
+ modal.close();render();show(msg)
+ }catch(e){D=old;S=D.seasons[D.idx];alert(e.message)}finally{busy=false}
+}
+const btn=(t,a,c='')=>`<button type="button" class="${c}" onclick="${a}">${t}</button>`,tag=t=>'<span class="tag">'+esc(t)+'</span>'
+const opts=(list,v)=>list.map(x=>{const [a,b]=Array.isArray(x)?x:[x,x];return `<option value="${esc(a)}" ${a==v?'selected':''}>${esc(b)}</option>`}).join('')
+const inp=(l,n,v='',type='text',extra='')=>`<label>${l}<input type="${type}" name="${n}" value="${esc(v)}" ${extra}></label>`
+const sel=(l,n,list,v,attr='')=>`<label>${l}<select name="${n}" ${attr}>${opts(list,v)}</select></label>`
+const memo=v=>`<label>メモ<textarea name="note" maxlength="2000">${esc(v)}</textarea></label>`
+const num=(l,n,v='',extra='')=>inp(l,n,v,'number','min="0" step="1" inputmode="numeric" '+extra)
+function popup(title,html,submit,label='保存する'){
+ modal.innerHTML=`<form><div class="bar top"><h2>${esc(title)}</h2>${btn('閉じる','modal.close()','muted')}</div>${html}${submit?'<button class="wide primary">'+label+'</button>':''}</form>`
+ const form=modal.querySelector('form')
+ form.onsubmit=async e=>{e.preventDefault();if(submit)try{await submit(Object.fromEntries(new FormData(form)))}catch(err){alert(err.message)}}
+ modal.showModal();modal.scrollTop=0
+}
+function go(p,k=0,f=0){if(busy)return;page=p;kind=k;filter=f;q='';unit=pool=-1;render();scrollTo(0,0)}
+function render(){
+ S=D.seasons[D.idx]
+ $('#season').innerHTML=opts([...D.seasons.map((s,i)=>[i,s.name]),['new','＋ 追加']],D.idx)
+ $('nav').innerHTML=names.map((n,i)=>btn(ico(i)+n,'go('+i+')',page===i?'active':'')).join('')
+ main.innerHTML=[home,catalog,teams,reports,draws,settings][page]();statusText()
+}
+$('#season').onchange=e=>{const v=e.target.value;e.target.value=D.idx;if(v==='new')newSeason();else save(()=>{D.idx=+v;pool=unit=-1},'シーズンを切り替えました')}
+function newSeason(){popup('シーズン追加',inp('シーズン名','name','','text','required maxlength="24"')+'<p>所持・凸・伝授情報と図鑑は共通です。育成・編成・戦報・登用は空の状態から始めます。</p>',x=>save(()=>{const n=x.name.trim();if(!n||D.seasons.some(s=>s.name===n))throw Error('新しい名称を入力してください');D.idx=D.seasons.push(empty(n))-1;pool=unit=-1}))}
+const roster=t=>t?t.slots.map(s=>nm(s[0])).join(' / '):'未編成'
+function home(){
+ let count=k=>D.cards.filter(c=>c.k===k&&c.owned).length
+ return `<div class="hero">${art}<span>戦 国 手 帳</span><b>本陣</b><p>${esc(S.name)}　戦報 ${S.reports.length} 件</p></div>
+ <div class="stats">${['所持武将','所持戦法','編成部隊'].map((t,i)=>btn('<b>'+(i<2?count(i):S.teams.filter(Boolean).length+'<small> / 6</small>')+'</b><small>'+t+'</small>',i<2?'go(1,'+i+',1)':'go(2)')).join('')}</div>
+ <div class="grid">${['武将を管理','戦法を管理','戦報を記録','登用を記録'].map((t,i)=>btn('<span class="ico">'+ico([1,2,3,4][i])+'</span>'+t,['go(1)','go(1,1)','reportEdit()','drawEdit()'][i],'item')).join('')}</div>
+ <div class="bar"><h2>部隊一覧</h2>${btn('編成へ ›','go(2)','muted')}</div>
+ <div class="card" style="margin:0">${S.teams.map((t,i)=>t?`<div class="line row"><span class="badge">${i+1}</span><div class="fill"><b>${esc(t.name)}</b><br><small>${esc(roster(t))}</small></div>${btn('編集','teamEdit('+i+')','muted')}</div>`:'').join('')||`<strong>${count(0)<3?'まずは武将を3人選択':'第1部隊を編成しましょう'}</strong><p class="hint">図鑑で「所持」にした武将と戦法を編成に使えます。</p>${count(0)<3?btn('武将図鑑を開く','go(1)','primary wide'):btn('第1部隊を作る','teamEdit(0)','primary wide')}`}</div>
+ <h2>今季の戦績</h2>${summary(S.reports)}`
+}
+function catalog(){
+ return `<div class="bar"><h1>図鑑</h1>${btn('＋ 新規登録','editCard()','primary')}</div><div class="tabs">${kinds.map((n,i)=>btn(n+'　'+D.cards.filter(c=>c.k===i).length,'go(1,'+i+')',kind===i?'active':'')).join('')}</div>
+ <input type="search" placeholder="名前・メモで検索" value="${esc(q)}" oninput="q=this.value;document.querySelector('#list').innerHTML=listing()">
+ <div class="tabs">${['すべて','所持',kind?'伝授可能':'レア天','未所持'].map((n,i)=>btn(n,'filter='+i+';render()',filter===i?'active':'')).join('')}</div><div id="list">${listing()}</div>`
+}
+function listing(){return D.cards.map((c,i)=>c.k===kind&&[true,c.owned,kind?c.teach:c.rare===rare[1],!c.owned][filter]&&(c.name+c.note).includes(q.trim())?`<div class="row card" style="display:flex;padding:9px"><span class="badge">${esc([...c.name][0])}</span>${btn('<b>'+esc(c.name)+'</b><br><small>'+esc([c.source,c.rank!==''&&!kind?'凸'+c.rank:'',S.levels[c.id]?'Lv.'+S.levels[c.id]:'',kind?c.teach?'伝授可':'':c.rare===rare[1]?rare[1]:''].filter(Boolean).join(' · '))+'</small>','editCard('+i+')','muted fill')}${btn(c.owned?'✓ 所持':'＋ 所持','toggle('+i+')',c.owned?'active':'')}</div>`: '').join('')||'<p class="card">該当なし。条件を変えるか、新規登録してください。</p>'}
+const used=id=>D.seasons.some(s=>s.teams.some(t=>t&&t.slots.flat().includes(id)))
+function toggle(i){const c=D.cards[i];if(c.owned&&used(c.id))return alert('編成中です。該当シーズンの部隊から先に外してください。');save(()=>c.owned=!c.owned)}
+function editCard(i=-1){
+ const c=D.cards[i]||{id:uid(),k:kind,source:sources[1],owned:true,rank:'',teach:false,rare:rare[0]}
+ popup(kinds[kind]+'の登録・編集',inp('名称','name',c.name,'text','required maxlength="60"')+sel('所持状況（全季共通）','owned',[[1,'所持'],[0,'未所持']],+c.owned)+num('今季のレベル（空欄は不明）','lv',S.levels[c.id])+(kind?sel('伝授可能','teach',[[0,'未確認・不可'],[1,'可能']],+c.teach):num('凸数（空欄は不明）','rank',c.rank)+sel('レア天','rare',rare,c.rare))+sel('情報源','source',sources,c.source)+memo(c.note),x=>save(()=>{
+ const name=x.name.trim();if(!name||D.cards.some(a=>a.k===kind&&a.name===name&&a.id!==c.id))throw Error('名称が空欄または重複しています')
+ if(!+x.owned&&used(c.id))throw Error('編成中のため未所持にできません')
+ Object.assign(c,{name,owned:!!+x.owned,source:x.source,rank:x.rank||'',teach:x.teach==='1',rare:x.rare||rare[0],note:x.note});S.levels[c.id]=x.lv;if(i<0)D.cards.push(c)
+ }))
+}
+const desc=t=>t.slots.map(s=>s.map(id=>id?nm(id):'―').join(' ／ ')).join('\n')
+function conflict(t,i){
+ let ids=t.slots.flat().filter(Boolean),other=S.teams.flatMap((a,j)=>a&&i!==j?a.slots.flat():[])
+ return [...new Set(ids.filter((id,j)=>ids.indexOf(id)!==j||other.includes(id)||!card(id)?.owned).map(nm))]
+}
+function teams(){
+ return '<h1>部隊編成</h1><p class="hint">同じ武将・戦法は1つの部隊で1度だけ使用できます。候補は重複して保存できます。</p>'+S.teams.map((t,i)=>`<div class="card"><div class="bar"><b>第${i+1}部隊　${esc(t?.name||'')}</b>${btn(t?'編集':'＋ 編成','teamEdit('+i+')',t?'':'primary')}</div>${t?tag(t.type)+' <small>評価 '+t.score+'</small><p style="white-space:pre-line">'+esc(desc(t))+'</p>':''}</div>`).join('')+
+ '<h2>編成候補・比較</h2><p class="hint">編成の編集画面から候補を保存できます。評価はご自身の採点です。</p>'+ (S.plans.length?btn('重複しない候補の組み合わせを探す','best()','wide primary'):'')+S.plans.map((t,i)=>`<div class="card"><b>${esc(t.name)} ・ ${esc(t.type)} ・ ${t.score}点</b><p style="white-space:pre-line">${esc(desc(t))}</p>${btn('部隊へ反映','applyPlan('+i+')')}${btn('削除',"remove('plans',"+i+")",'muted')}</div>`).join('')
+}
+function best(){
+ const items=S.plans.map((t,i)=>({i,t,ids:t.slots.flat().filter(Boolean)})).filter(a=>a.ids.every(id=>card(id).owned)).sort((a,b)=>b.t.score-a.t.score)
+ let high=-1,chosen=[],nodes=0
+ function visit(n,used,score,path){
+ if(++nodes>150000)return
+ if(score>high||score===high&&path.length>chosen.length){high=score;chosen=path}
+ if(path.length===6||n===items.length)return
+ let bound=score;for(let j=n;j<Math.min(n+6-path.length,items.length);j++)bound+=items[j].t.score
+ if(bound<high||bound===high&&chosen.length===6)return
+ const a=items[n];if(a.ids.every(id=>!used.has(id)))visit(n+1,new Set([...used,...a.ids]),score+a.t.score,[...path,a])
+ visit(n+1,used,score,path)
+ }
+ visit(0,new Set(),0,[])
+ popup('候補の比較',`<h2>${chosen.length}部隊 ・ 合計 ${high}点</h2>${chosen.map(a=>'<div class="card">'+esc(a.t.name)+'　'+a.t.score+'点<br>'+esc(roster(a.t))+'</div>').join('')||'所持済みの候補がありません。'}<p>所持済みの保存候補から最大6部隊を選び、自己評価の合計を比較。現編成は固定しません。ゲーム内の戦力予測は含みません。</p>${nodes>150000?'探索上限に達したため暫定結果です。':''}`)
+}
+function remove(key,i){if(confirm('この記録を削除しますか？'))save(()=>S[key].splice(i,1),'削除しました')}
+function applyPlan(j){popup('反映先を選択',S.teams.map((t,i)=>btn('第'+(i+1)+'部隊 '+esc(t?.name),'teamEdit('+i+','+j+')','wide')).join(''))}
+function choices(k){return [['','選択なし'],...D.cards.filter(c=>c.k===k&&c.owned).map(c=>[c.id,c.name])]}
+function teamEdit(i,j=-1){
+ if(choices(0).length<4)return popup('武将が足りません','図鑑で3人以上を所持にしてください。'+btn('図鑑を開く','modal.close();go(1)','wide primary'))
+ const t=S.plans[j]||S.teams[i], soldiers=['未設定','騎馬','弓','鉄砲','足軽','兵器','その他']
+ popup('第'+(i+1)+'部隊',inp('部隊名','name',t?.name||'部隊'+(i+1),'text','required maxlength="36"')+sel('兵種','type',soldiers,t?.type)+num('自己評価（0〜100点）','score',t?.score??50,'max="100" required')+
+ ['大将','副将 1','副将 2'].map((l,r)=>'<div class="card">'+sel(l,'g'+r,choices(0),t?.slots[r][0],'required')+'<div class="pair">'+[1,2].map(a=>sel('戦法 '+a,'s'+r+a,choices(1),t?.slots[r][a])).join('')+'</div></div>').join('')+
+ sel('保存先','dest',[[0,'第'+(i+1)+'部隊を更新'],[1,'候補として追加']],0)+(S.teams[i]?btn('この部隊の編成を解除',"clearTeam("+i+")",'wide danger'):''),x=>save(()=>{
+ const a={name:x.name.trim(),type:x.type,score:+x.score,slots:[0,1,2].map(r=>[x['g'+r],x['s'+r+1],x['s'+r+2]])}
+ if(!a.name)throw Error('部隊名を入力してください')
+ const conflicts=conflict(a,i),ids=a.slots.flat().filter(Boolean)
+ if(new Set(ids).size!==ids.length)throw Error('部隊内に重複があります')
+ if(+x.dest){if(S.plans.length>=200)throw Error('候補は200件までです');S.plans.push(a)}
+ else{if(conflicts.length)throw Error('他部隊と重複、または未所持です。'+conflicts.join('、'));S.teams[i]=a}
+ }))
+}
+function clearTeam(i){if(confirm('編成を解除しますか？戦報は残ります。'))save(()=>S.teams[i]=null)}
+const outcomes=['勝利','引分','敗北'], match=['不明','有利','同等','不利'], buffs=['不明','なし','敵側','自軍','双方']
+function ratio(a,b){return a?(b/a).toFixed(3):b?'算出不可':'―'}
+function totals(rs){return ['own','enemy'].map(k=>rs.reduce((a,r)=>a+r[k],0))}
+function summary(rs){
+ const [a,b]=totals(rs)
+ return `<div class="card"><div class="bar"><strong>${outcomes.map((o,i)=>rs.filter(r=>r.result===o).length+['勝','分','敗'][i]).join(' ')}</strong>${tag('交換比 '+ratio(a,b))}</div><p class="hint">自軍損失 ${a.toLocaleString()}　敵軍損失 ${b.toLocaleString()}</p></div>`
+}
+function reports(){
+ const groups=[...new Set(S.reports.map(r=>r.snapshot))]
+ let rs=S.reports.filter(r=>unit===-1||r.snapshot===groups[unit])
+ return '<div class="bar"><h1>戦報</h1>'+btn('＋ 戦報登録','reportEdit()','primary')+'</div>'+sel('記録時の編成','unit',[[-1,'全部隊'],...groups.map((g,i)=>[i,g.replaceAll('\n',' ｜ ')])],unit,'onchange="unit=+this.value;render()"')+summary(rs)+
+ '<p class="hint">交換比 ＝ 敵軍の総損失 ÷ 自軍の総損失。城効果や兵種相性は条件別に集計します。</p>'+
+ (rs.length?'<details><summary>相性・城バフ・攻防別の戦績</summary>'+[['match','兵種'],['buff','城バフ'],['side','攻防']].map(([k,title])=>[...new Set(rs.map(r=>r[k]))].map(v=>title+' ｜ '+esc(v)+summary(rs.filter(r=>r[k]===v))).join('')).join('')+'</details>':'')+
+ S.reports.map((r,i)=>rs.includes(r)?`<details><summary>${tag(r.result)}　${esc(r.foe)} ・ ${ratio(r.own,r.enemy)}<br><small>${esc(r.date)}　${esc(r.snapshot.split('\n')[0])}</small></summary><p style="white-space:pre-line">${esc(r.snapshot)}</p><p>${esc(r.side)} ／ 相性 ${esc(r.match)} ／ 城 ${esc(r.buff)}</p><p>損失　自 ${r.own} ／ 敵 ${r.enemy}</p><p>${esc(r.note)}</p>${r.pic?'<img class="pic" alt="戦報" src="'+esc(r.pic)+'">':''}${btn('編集','reportEdit('+i+')')}${btn('削除',"remove('reports',"+i+")",'muted')}</details>`:'').join('')
+}
+async function photo(file){
+ if(!file.size)return ''
+ const img=new Image(),url=URL.createObjectURL(file)
+ try{img.src=url;await img.decode();let f=Math.min(1,1800/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*f;c.height=img.height*f;c.getContext('2d').drawImage(img,0,0,c.width,c.height);const data=c.toDataURL('image/jpeg',.83);if(!data.startsWith('data:image/jpeg;base64,'))throw Error();return data}
+ catch{throw Error('画像を読み込めません。JPEGまたはPNGをお試しください。')}finally{URL.revokeObjectURL(url)}
+}
+function reportEdit(i=-1){
+ const r=S.reports[i]||{}
+ popup('戦報登録',inp('日付','date',r.date||day(),'date','required')+sel('自軍','team',[...(i>=0?[['keep','元の編成を保持']]:[]),...S.teams.flatMap((t,j)=>t?[[j,t.name+' '+roster(t)]]:[]),['manual','手入力・未編成']],i>=0?'keep':S.teams.findIndex(Boolean))+inp('自軍名（手入力時）','custom')+inp('相手・敵編成','foe',r.foe,'text','required')+
+ '<div class="pair">'+sel('結果','result',outcomes,r.result)+sel('自軍','side',['攻撃','防衛','不明'],r.side)+sel('自軍の兵種相性','match',match,r.match)+sel('城バフ','buff',buffs,r.buff)+'</div><p class="hint">損失は戦死＋負傷の合計を入力してください。</p><div class="pair">'+num('自軍損失','own',r.own,'required max="9999999"')+num('敵軍損失','enemy',r.enemy,'required max="9999999"')+'</div>'+memo(r.note)+inp('戦報画像1枚（任意・圧縮保存）','file','','file','accept="image/*"')+(r.pic?sel('元画像','drop',['維持','削除']):''),async x=>{
+ const t=S.teams[x.team],a={date:x.date,snapshot:t?t.name+' ・ '+t.type+'\n'+desc(t):x.team==='keep'?r.snapshot:x.custom.trim()||'未編成',foe:x.foe,result:x.result,side:x.side,buff:x.buff,match:x.match,own:+x.own,enemy:+x.enemy,note:x.note,pic:await photo(x.file)||(x.drop==='削除'?'':r.pic||'')}
+ await save(()=>{if(i<0)S.reports.unshift(a);else S.reports[i]=a;unit=-1})
+ })
+}
+function draws(){
+ const ps=S.pools,ds=S.draws.filter(d=>pool===-1||d.pool===ps[pool]?.id)
+ return '<div class="bar"><h1>登用</h1>'+btn('＋ 履歴登録','drawEdit()','primary')+'</div>'+btn('＋ 登用の種類を追加','poolEdit()','wide')+
+ sel('登用の種類','pool',[[-1,'すべて'],...ps.map((p,i)=>[i,p.name])],pool,'onchange="pool=+this.value;render()"')+
+ ps.map((p,i)=>{if(pool!==-1&&pool!==i)return '';const a=S.draws.filter(d=>d.pool===p.id),n=a.findIndex(d=>d.reset),sum=a.slice(0,n<0?a.length:n).reduce((a,d)=>a+d.count,0)
+ return `<div class="card"><div class="bar"><strong>${esc(p.name)}</strong>${btn('編集','poolEdit('+i+')','muted')}</div>リセット後 ${sum}回 ・ ${p.cap?'設定天井まで '+Math.max(0,p.cap-sum)+'回':'天井未設定'}<p class="hint">排出候補（手入力）</p>${esc(p.members||'未登録')}</div>`}).join('')+
+ '<p class="hint">登録順で集計。天井到達・リセット条件はご自身で確認してください。</p><h2>登用履歴</h2>'+S.draws.map((d,i)=>ds.includes(d)?`<div class="card"><small>${esc(d.date)}　${esc(ps.find(p=>p.id===d.pool).name)}</small><p><b>${d.count}回　${esc(d.name)}</b> ${d.reset?tag('リセット'):''}</p>${esc(d.note)} ${btn('削除',"remove('draws',"+i+")",'muted')}</div>`:'').join('')
+}
+function poolEdit(i=-1){let p=S.pools[i]||{id:uid()}
+ popup('登用の種類',inp('名称','name',p.name,'text','required')+num('天井（不明なら空欄）','cap',p.cap,'max="999999"')+'<label>排出武将・情報源<textarea name="members">'+esc(p.members)+'</textarea></label>',x=>save(()=>{
+ if(!x.name.trim()||S.pools.some(a=>a.id!==p.id&&a.name===x.name.trim()))throw Error('別の名称を入力してください')
+ Object.assign(p,{name:x.name.trim(),cap:x.cap,members:x.members});if(i<0)S.pools.push(p)
+ }))}
+function drawEdit(){
+ if(!S.pools.length)return poolEdit()
+ popup('登用履歴',inp('日付','date',day(),'date','required')+sel('種類','pool',S.pools.map(p=>[p.id,p.name]),S.pools[pool]?.id)+inp('登用回数','count',1,'number','required min="1" max="9999" inputmode="numeric"')+inp('獲得武将（複数可）','name')+sel('今回の最後に天井をリセット','reset',[[0,'しない'],[1,'する']])+memo('')+'<p class="hint">途中でリセットされた場合は分けて登録。図鑑の所持状況は変更しません。</p>',x=>save(()=>S.draws.unshift({...x,count:+x.count,reset:!!+x.reset})))
+}
+function settings(){
+ return '<h1>設定・データ管理</h1><div class="card"><strong>シーズン　'+esc(S.name)+'</strong>'+btn('シーズン追加','newSeason()','wide')+'<p class="hint">右上から切り替え。所持・凸・伝授・図鑑は全季共通です。</p></div><div class="card"><strong>バックアップ</strong><p>この端末のブラウザ内に保存しています。サイトデータの消去や端末変更に備えて、定期的にJSONを「ファイル」に保存してください。</p>'+btn('全データを保存（JSON）','download(false)','primary wide')+btn('一覧を書き出す（CSV）','download(true)','wide')+'<p class="hint">CSVは閲覧用。画像・復元はJSONのみ。バックアップはGitHubに置かないでください。</p><label>JSONから全データを復元<input type="file" accept=".json,application/json" onchange="restore(this)"></label></div><div class="card"><b>陣録 v0.2.0</b><p>2026.12.19　新規開発版</p><p class="hint">非公式の個人用管理帳。初期の名称は過去の会話に基づく未検証データです。画像の読み取りは手動です。</p><p id="offline">オフライン準備を確認中…</p></div>'
+}
+function csv(){
+ let rows=[['季','区分','名称','所持','凸','レベル','伝授可','レア天','出典','日付','勝敗','自損','敵損','編成・詳細','メモ']]
+ for(const s of D.seasons){
+ for(const c of D.cards)rows.push([s.name,kinds[c.k],c.name,+c.owned,c.rank,s.levels[c.id],+c.teach,c.rare,c.source,,,,,,c.note])
+ for(const [i,t] of s.teams.entries())if(t)rows.push([s.name,'部隊'+(i+1),t.name,,,,,,,,,,,t.type+' '+t.score+'点 '+desc(t)])
+ for(const t of s.plans)rows.push([s.name,'候補',t.name,,,,,,,,,,,t.type+' '+t.score+'点 '+desc(t)])
+ for(const r of s.reports)rows.push([s.name,'戦報',r.foe,,,,,,,r.date,r.result,r.own,r.enemy,[r.snapshot,r.side,r.match,r.buff].join(' '),r.note])
+ for(const p of s.pools)rows.push([s.name,'登用種類',p.name,,,,,,,,,,,p.cap,p.members])
+ for(const d of s.draws)rows.push([s.name,'登用',d.name,,,,,,,d.date,,,,s.pools.find(p=>p.id===d.pool).name+' '+d.count+'回 '+(d.reset?'リセット':''),d.note])
+ }
+ return '\ufeff'+rows.map(r=>Array.from({length:15},(_,i)=>'"'+String(r[i]??'').replace(/^(?=\s*[=+@-])/,"'").replaceAll('"','""')+'"').join(',')).join('\r\n')
+}
+function download(isCsv){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([isCsv?csv():JSON.stringify(D)],{type:isCsv?'text/csv;charset=utf-8':'application/json'}))
+ a.download='jinroku-'+day()+(isCsv?'.csv':'.json');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+function valid(d){
+ const check=b=>{if(!b)throw Error('形式が不正か、未対応のバックアップです。')},str=(o,...keys)=>keys.every(k=>typeof o[k]==='string'),int=n=>Number.isSafeInteger(n)&&n>=0,id=v=>typeof v==='string'&&/^[a-zA-Z0-9-]+$/.test(v)&&!(v in Object.prototype)
+ check(d.schema===1&&int(d.idx)&&Array.isArray(d.seasons)&&d.seasons[d.idx]&&Array.isArray(d.cards))
+ const ids=new Map()
+ for(const c of d.cards){check(id(c.id)&&!ids.has(c.id)&&[0,1].includes(c.k)&&str(c,'name','source','note','rank','rare')&&typeof c.owned==='boolean'&&typeof c.teach==='boolean');ids.set(c.id,c)}
+ for(const s of d.seasons){
+ check(str(s,'name')&&['teams','plans','reports','pools','draws'].every(k=>Array.isArray(s[k]))&&s.teams.length===6&&s.plans.length<=200&&s.levels&&typeof s.levels==='object'&&!Array.isArray(s.levels)&&Object.entries(s.levels).every(([k,v])=>ids.has(k)&&typeof v==='string'))
+ let used=new Set()
+ for(const [i,t] of [...s.teams,...s.plans].entries()){
+ if(i<6&&t===null)continue
+ check(str(t,'name','type')&&int(t.score)&&t.score<=100&&Array.isArray(t.slots)&&t.slots.length===3)
+ if(i>=6)used=new Set()
+ for(const row of t.slots){check(Array.isArray(row)&&row.length===3)
+ for(const [j,v] of row.entries()){if(j&&v==='')continue;check(ids.get(v)?.k===(j?1:0)&&!used.has(v)&&(i>=6||ids.get(v).owned));used.add(v)}}
+ }
+ for(const r of s.reports)check(str(r,'date','snapshot','foe','result','match','buff','side','note','pic')&&outcomes.includes(r.result)&&int(r.own)&&int(r.enemy)&&(!r.pic||/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(r.pic)))
+ for(const p of s.pools)check(id(p.id)&&str(p,'name','cap','members')&&int(+p.cap))
+ for(const a of s.draws)check(str(a,'name','date','note')&&int(a.count)&&typeof a.reset==='boolean'&&s.pools.some(p=>p.id===a.pool))
+ }
+ return true
+}
+async function restore(input){
+ const f=input.files[0];input.value='';if(!f)return
+ try{const d=JSON.parse(await f.text());valid(d)
+ if(confirm(d.seasons.length+'シーズン、図鑑'+d.cards.length+'件で現在の全データを置き換えます。よろしいですか？'))await save(()=>{D=d;pool=unit=-1},'復元しました')
+ }catch{alert('復元できません。陣録のJSONを確認してください。現在のデータは維持されます。')}
+}
+let offline=false
+if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offline=true;statusText()}).catch(()=>{})
+function statusText(){if($('#offline'))$('#offline').textContent=offline?'オフライン準備完了':'オフライン準備未完了'}
+init()
+</script></body></html>
