@@ -184,7 +184,7 @@ function catalog(){
  const drop=(l,vs,v,key)=>'<select aria-label="'+l+'" onchange="'+key+'=this.value;refreshList()">'+opts([['',l],...vs],v)+'</select>'
  return `<div class="bar"><h1>図鑑</h1>${btn('＋ 新規登録','editCard()','primary')}</div>
  <div class="tabs">${kinds.map((n,i)=>btn(n+'　'+D.cards.filter(c=>c.k===i).length,'go(1,'+i+')',kind===i?'active':'')).join('')}</div>
- <div class="pair" style="margin-bottom:9px">${btn('画像で一括登録','photoInput()')}${btn('Lv一括変更','bulkLevel()','primary')}</div>
+ <div class="pair" style="margin-bottom:9px">${btn('画像を複数登録','photoInput()')}${btn('Lv一括変更','bulkLevel()','primary')}</div>
  <input type="search" aria-label="図鑑を検索"  placeholder="${kind?'戦法・武将・効果・メモ':'武将・よみ・固有戦法・伝授戦法'}" value="${esc(q)}" oninput="q=this.value;refreshList()">
  <div class="tabs">${['すべて','所持',kind?'伝授可能':'レア天','未所持'].map((n,i)=>btn(n,'filter='+i+';render()',filter===i?'active':'')).join('')}</div>
  <div class="selects">${drop(kind?'種類':'勢力',options,facet,'facet')}${drop('条件',groups,group,'group')}${drop('並び順',sortOptions,sortKey,'sortKey')}</div>
@@ -314,7 +314,7 @@ function reports(){
  return '<div class="bar"><h1>戦報</h1>'+btn('＋ 戦報登録','reportEdit()','primary')+'</div>'+sel('記録時の編成','unit',[[-1,'全部隊'],...groups.map((g,i)=>[i,g.replaceAll('\n',' ｜ ')])],unit,'onchange="unit=+this.value;render()"')+summary(rs)+
  '<p class="hint">交換比 ＝ 敵軍の総損失 ÷ 自軍の総損失。城効果や兵種相性は条件別に集計します。</p>'+
  (rs.length?'<details><summary>相性・城バフ・攻防別の戦績</summary>'+[['match','兵種'],['buff','城バフ'],['side','攻防']].map(([k,title])=>[...new Set(rs.map(r=>r[k]))].map(v=>title+' ｜ '+esc(v)+summary(rs.filter(r=>r[k]===v))).join('')).join('')+'</details>':'')+
- S.reports.map((r,i)=>rs.includes(r)?`<details><summary>${tag(r.result)}　${esc(r.foe)} ・ ${ratio(r.own,r.enemy)}<br><small>${esc(r.date)}　${esc(r.snapshot.split('\n')[0])}</small></summary><p style="white-space:pre-line">${esc(r.snapshot)}</p><p>${esc(r.side)} ／ 相性 ${esc(r.match)} ／ 城 ${esc(r.buff)}</p><p>損失　自 ${r.own} ／ 敵 ${r.enemy}</p><p>${esc(r.note)}</p>${r.pic?'<img class="pic" alt="戦報" src="'+esc(r.pic)+'">':''}${btn('編集','reportEdit('+i+')')}${btn('削除',"remove('reports',"+i+")",'muted')}</details>`:'').join('')
+ S.reports.map((r,i)=>rs.includes(r)?`<details><summary>${tag(r.result)}　${esc(r.foe)} ・ ${ratio(r.own,r.enemy)}<br><small>${esc(r.date)}　${esc(r.snapshot.split('\n')[0])}</small></summary><p style="white-space:pre-line">${esc(r.snapshot)}</p><p>${esc(r.side)} ／ 相性 ${esc(r.match)} ／ 城 ${esc(r.buff)}</p><p>損失　自 ${r.own} ／ 敵 ${r.enemy}</p><p>${esc(r.note)}</p>${reportImages(r).map((p,j)=>'<img class="pic" loading="lazy" alt="戦報 '+(j+1)+'" src="'+esc(p)+'">').join('')}${btn('編集','reportEdit('+i+')')}${btn('削除',"remove('reports',"+i+")",'muted')}</details>`:'').join('')
 }
 async function photo(file){
  if(!file.size)return ''
@@ -322,12 +322,29 @@ async function photo(file){
  try{img.src=url;await img.decode();let f=Math.min(1,1800/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*f;c.height=img.height*f;c.getContext('2d').drawImage(img,0,0,c.width,c.height);const data=c.toDataURL('image/jpeg',.83);if(!data.startsWith('data:image/jpeg;base64,'))throw Error();return data}
  catch{throw Error('画像を読み込めません。JPEGまたはPNGをお試しください。')}finally{URL.revokeObjectURL(url)}
 }
+function reportImages(r){return [r.pic,...(r.extraPics||[])].filter(Boolean)}
+function photoFields(images){return {pic:images[0]||'',extraPics:images.slice(1)}}
 function reportEdit(i=-1){
  const r=S.reports[i]||{}
  popup('戦報登録',inp('日付','date',r.date||day(),'date','required')+sel('自軍','team',[...(i>=0?[['keep','元の編成を保持']]:[]),...S.teams.flatMap((t,j)=>t?[[j,t.name+' '+roster(t)]]:[]),['manual','手入力・未編成']],i>=0?'keep':S.teams.findIndex(Boolean))+inp('自軍名（手入力時）','custom')+inp('相手・敵編成','foe',r.foe,'text','required')+
- '<div class="pair">'+sel('結果','result',outcomes,r.result)+sel('自軍','side',['攻撃','防衛','不明'],r.side)+sel('自軍の兵種相性','match',match,r.match)+sel('城バフ','buff',buffs,r.buff)+'</div><p class="hint">損失は戦死＋負傷の合計を入力してください。</p><div class="pair">'+num('自軍損失','own',r.own,'required max="9999999"')+num('敵軍損失','enemy',r.enemy,'required max="9999999"')+'</div>'+memo(r.note)+inp('戦報画像1枚（任意・圧縮保存）','file','','file','accept="image/*"')+(r.pic?sel('元画像','drop',['維持','削除']):''),async x=>{
- const t=S.teams[x.team],a={date:x.date,snapshot:t?t.name+' ・ '+t.type+'\n'+desc(t):x.team==='keep'?r.snapshot:x.custom.trim()||'未編成',foe:x.foe,result:x.result,side:x.side,buff:x.buff,match:x.match,own:+x.own,enemy:+x.enemy,note:x.note,pic:await photo(x.file)||(x.drop==='削除'?'':r.pic||'')}
+ '<div class="pair">'+sel('結果','result',outcomes,r.result)+sel('自軍','side',['攻撃','防衛','不明'],r.side)+sel('自軍の兵種相性','match',match,r.match)+sel('城バフ','buff',buffs,r.buff)+'</div><p class="hint">損失は戦死＋負傷の合計を入力してください。</p><div class="pair">'+num('自軍損失','own',r.own,'required max="9999999"')+num('敵軍損失','enemy',r.enemy,'required max="9999999"')+'</div>'+memo(r.note)+inp('この1戦の画像を追加（複数選択可）','file','','file','accept="image/*" multiple')+'<p class="hint">1戦分をまとめて選択してください。損失などの数値は手入力です。</p>'+reportImages(r).map((p,j)=>'<label class="pick"><input type="checkbox" checked name="keepPic'+j+'"><img width="62" alt="" src="'+esc(p)+'">画像'+(j+1)+'を残す</label>').join('')+'<p role="status" id="photoProgress"></p>',async x=>{
+ const f=modal.querySelector('form'),progress=$('#photoProgress'),submit=f.querySelector('button:not([type])')
+ if(submit.disabled)return
+ const files=Array.from(f.elements.namedItem('file').files)
+ const images=reportImages(r).filter((_,j)=>x['keepPic'+j])
+ if(images.length<reportImages(r).length&&!confirm('チェックを外した画像をこの戦報から削除しますか？'))return
+ submit.disabled=true
+ try{
+ for(const [j,file] of files.entries()){
+  progress.textContent=(j+1)+' / '+files.length+'枚を圧縮中…'
+  const value=await photo(file)
+  if(!modal.open||!f.isConnected)return
+  if(value&&!images.includes(value))images.push(value)
+ }
+ progress.textContent='保存中…'
+ const t=S.teams[x.team],a={date:x.date,snapshot:t?t.name+' ・ '+t.type+'\n'+desc(t):x.team==='keep'?r.snapshot:x.custom.trim()||'未編成',foe:x.foe,result:x.result,side:x.side,buff:x.buff,match:x.match,own:+x.own,enemy:+x.enemy,note:x.note,...photoFields(images)}
  await save(()=>{if(i<0)S.reports.unshift(a);else S.reports[i]=a;unit=-1})
+ }finally{submit.disabled=false;progress.textContent=''}
  })
 }
 function draws(){
@@ -348,7 +365,7 @@ function drawEdit(){
  popup('登用履歴',inp('日付','date',day(),'date','required')+sel('種類','pool',S.pools.map(p=>[p.id,p.name]),S.pools[pool]?.id)+inp('登用回数','count',1,'number','required min="1" max="9999" inputmode="numeric"')+inp('獲得武将（複数可）','name')+sel('今回の最後に天井をリセット','reset',[[0,'しない'],[1,'する']])+memo('')+'<p class="hint">途中でリセットされた場合は分けて登録。図鑑の所持状況は変更しません。</p>',x=>save(()=>S.draws.unshift({...x,count:+x.count,reset:!!+x.reset})))
 }
 function settings(){
- return '<h1>設定・データ管理</h1><div class="card"><strong>シーズン　'+esc(S.name)+'</strong>'+btn('シーズン追加','newSeason()','wide')+'<p class="hint">右上から切り替え。所持・凸・伝授・図鑑は全季共通です。</p></div><div class="card"><strong>バックアップ</strong><p>この端末のブラウザ内に保存しています。サイトデータの消去や端末変更に備えて、定期的にJSONを「ファイル」に保存してください。</p>'+btn('全データを保存（JSON）','download(false)','primary wide')+btn('一覧を書き出す（CSV）','download(true)','wide')+'<p class="hint">CSVは閲覧用。画像・復元はJSONのみ。バックアップはGitHubに置かないでください。</p><label>JSONから全データを復元<input type="file" accept=".json,application/json" onchange="restore(this)"></label></div><div class="card"><b>陣録 v0.4.1</b><p>2026.12.19　Lv一括変更・軍議・相談履歴</p><p class="hint">非公式の個人用管理帳。標準図鑑は武将176名・戦法271件。各詳細に出典を掲載。表記違いの候補を含みます。画像認識は図鑑のみ。登録前にご確認ください。</p><p id="diagnosis"></p><p id="offline">オフライン準備を確認中…</p></div>'
+ return '<h1>設定・データ管理</h1><div class="card"><strong>シーズン　'+esc(S.name)+'</strong>'+btn('シーズン追加','newSeason()','wide')+'<p class="hint">右上から切り替え。所持・凸・伝授・図鑑は全季共通です。</p></div><div class="card"><strong>バックアップ</strong><p>この端末のブラウザ内に保存しています。サイトデータの消去や端末変更に備えて、定期的にJSONを「ファイル」に保存してください。</p>'+btn('全データを保存（JSON）','download(false)','primary wide')+btn('一覧を書き出す（CSV）','download(true)','wide')+'<p class="hint">CSVは閲覧用。画像・復元はJSONのみ。バックアップはGitHubに置かないでください。</p><label>JSONから全データを復元<input type="file" accept=".json,application/json" onchange="restore(this)"></label></div><div class="card"><b>陣録 v0.4.2</b><p>2026.12.19　図鑑の複数画像登録・戦報の複数添付</p><p class="hint">非公式の個人用管理帳。標準図鑑は武将176名・戦法271件。各詳細に出典を掲載。表記違いの候補を含みます。画像認識は図鑑のみ。登録前にご確認ください。</p><p id="diagnosis"></p><p id="offline">オフライン準備を確認中…</p></div>'
 }
 function csv(){
  let rows=[['季','区分','名称','所持','凸','レベル','伝授可','レア天','出典','日付','勝敗','自損','敵損','編成・詳細','メモ','所持枚数']]
@@ -382,7 +399,7 @@ function valid(d){
  for(const [j,v] of row.entries()){if(j&&v==='')continue;check(ids.get(v)?.k===(j?1:0)&&!used.has(v)&&(i>=6||ids.get(v).owned));used.add(v)}}
  }
  if(s.consults!==undefined)check(Array.isArray(s.consults)&&s.consults.every(l=>str(l,"date","question","prompt","answer")))
- for(const r of s.reports)check(str(r,'date','snapshot','foe','result','match','buff','side','note','pic')&&outcomes.includes(r.result)&&int(r.own)&&int(r.enemy)&&(!r.pic||/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(r.pic)))
+ for(const r of s.reports)check((r.extraPics===undefined||Array.isArray(r.extraPics)&&r.extraPics.every(p=>typeof p==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p)))&&str(r,'date','snapshot','foe','result','match','buff','side','note','pic')&&outcomes.includes(r.result)&&int(r.own)&&int(r.enemy)&&(!r.pic||/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(r.pic)))
  for(const p of s.pools)check(id(p.id)&&str(p,'name','cap','members')&&int(+p.cap))
  for(const a of s.draws)check(str(a,'name','date','note')&&int(a.count)&&typeof a.reset==='boolean'&&s.pools.some(p=>p.id===a.pool))
  }
@@ -403,7 +420,7 @@ async function checkOffline(){
  try{
  const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})
  await navigator.serviceWorker.ready
- const c=await caches.open('jinroku-'+reg.scope+'0.4.1')
+ const c=await caches.open('jinroku-'+reg.scope+'0.4.2')
  const hit=await c.match(new URL('index.html',reg.scope).href,{ignoreVary:true})
  offline=hit&&navigator.serviceWorker.controller?'オフライン準備完了':'オンラインで一度閉じて開き直してください'
  }catch(err){offline='オフライン確認エラー ／ '+err.name}
@@ -519,61 +536,233 @@ function costHint(at,x,y){
  if(blue(-4,-3)<9&&blue(-1,0)>9&&blue(2,0)<10)return 7
  return 0
 }
+function detectY(p,k){
+ const w=k?709:1536
+ const scores=[]
+ for(let shift=k?-13:-112;shift<=(k?111:79);shift++){
+  let s=0
+  if(k){
+   for(let n=0;n<5;n++){
+    const y=Math.round(638.5+n*125.3+shift)
+    if(y>1207)continue
+    for(let x=175;x<267;x+=2)
+     for(let d=-15;d<=15;d++){
+      if(p[4*((y+d)*w+x)+1]<110)s+=Math.abs(d)<=10?1:-1.5
+     }
+   }
+  }else{
+   for(let n=0;n<16;n++){
+    const y=Math.round(241.6+(n>>3)*191.6+shift)
+    for(let x=0;x<5;x++){
+     const xx=Math.round(258.3+144.22*(n%8)+12.35*x)
+     for(let d=-6;d<=6;d++){
+      const i=4*((y+d)*w+xx),r=p[i],g=p[i+1],b=p[i+2]
+      if(r>125&&b<75&&r-g>23)s+=Math.abs(d)<=3?1:-.65
+     }
+    }
+   }
+  }
+  scores.push({s,shift})
+ }
+ const best=scores.sort((a,b)=>b.s-a.s)[0]
+ const adjusted=best.shift+(k?0:1)
+ return best.s<50||Math.abs(adjusted)<=1?0:Math.min(k?111:79,adjusted)
+}
+async function loadScreen(file,k){
+ const img=new Image(),url=URL.createObjectURL(file),canvas=document.createElement('canvas')
+ try{
+  img.src=url;await img.decode()
+  if(Math.abs(img.naturalWidth/img.naturalHeight/(k?709/1536:1536/709)-1)>.025)throw Error('縦横比が違います。'+(k?'縦の戦法一覧':'横の武将一覧')+'を選んでください。')
+  canvas.width=k?709:1536;canvas.height=k?1536:709
+  const ctx=canvas.getContext('2d',{willReadFrequently:true})
+  ctx.drawImage(img,0,0,canvas.width,canvas.height)
+  const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data
+  if(k&&!ownedTab(pixels))throw Error('「所持戦法」タブを確認できません。')
+  return {canvas,pixels}
+ }catch(e){canvas.width=0;throw e}
+ finally{URL.revokeObjectURL(url);img.removeAttribute('src')}
+}
+function releaseFrame(f){if(f){f.canvas.width=0;f.pixels=null}}
+function extractRows(frame,k,offset,index){
+ const rows=readScreen(frame.pixels,k,offset).filter(r=>!k||r.y<1208)
+ const clip=document.createElement('canvas')
+ clip.width=k?520:114;clip.height=k?49:45
+ const ctx=clip.getContext('2d')
+ try{
+  return rows.map((r,j)=>{
+   ctx.drawImage(frame.canvas,k?148:r.x-57,r.y-(k?15:12),clip.width,clip.height,0,0,clip.width,clip.height)
+   return {...r,index,j,preview:clip.toDataURL('image/png')}
+  })
+ }finally{clip.width=0}
+}
+function prepareRows(rows,k){
+ const records=new Map()
+ for(const r of rows){
+  r.candidates=r.top.filter(a=>a.score>.26)
+  r.id=r.candidates[0]?.id||''
+  r.checked=false;r.state='要確認'
+  if(!r.id)continue
+  if(!records.has(r.id))records.set(r.id,[])
+  records.get(r.id).push(r)
+ }
+ for(const list of records.values()){
+  const best=list.slice().sort((a,b)=>Number(shouldSelect(b,k))-Number(shouldSelect(a,k))||b.top[0].score-a.top[0].score)[0]
+  const mismatch=['rank','level'].some(field=>new Set(list.map(r=>r[field]).filter(Boolean)).size>1)
+  for(const r of list){
+   r.checked=!mismatch&&r===best&&shouldSelect(r,k)
+   r.state=mismatch?'数値相違':r!==best?'重複候補':r.checked?'候補':'要確認'
+  }
+ }
+ return rows
+}
+async function batchRead(files,k,offsets,active,progress,loader=loadScreen){
+ const errors=[],rows=[]
+ for(let index=0;index<files.length;index++){
+  if(!active())return null
+  progress(index)
+  await new Promise(r=>setTimeout(r,25))
+  if(!active())return null
+  let frame
+  try{
+   frame=await loader(files[index],k)
+   if(!active())return null
+   const offset=offsets[index]??detectY(frame.pixels,k)
+   rows.push(...extractRows(frame,k,offset,index))
+  }catch(e){errors.push((index+1)+'枚目　'+(e.message||'読み込み失敗'))}
+  finally{releaseFrame(frame)}
+ }
+ return {rows:prepareRows(rows,k),errors}
+}
 function photoInput(){
  const k=kind
- popup('画像から一括登録',`<p>ゲームの${k?'「所持戦法」タブ（縦）':'武将一覧（横・8列）'}を開いて撮影した、切り抜き前の画像を1枚選択します。</p>
- <p class="hint">${k?'所持タブの0/1も所持として扱います。伝授可能の画面は対象外です。':'名前とLv・凸が見える2段が対象です。画面下で名前が隠れた段は除きます。'}画像はこの端末内で処理し、保存しません。</p>
- <label class="card">スクリーンショット<input type="file" name="screen" accept="image/*" required></label>
- <div id="align" hidden><p>枠を${k?'戦法名':'武将名とレベル'}に合わせてください。</p><canvas id="alignment"></canvas><label>上下位置 <output id="position">0</output><input type="range" value="0" min="${k?-8:-112}" max="${k?115:78}" name="offset"></label>
- ${btn('位置を戻す','','muted')}<p class="hint">枠が合わない画像は登録せず、ゲーム内の一覧を整えて撮り直してください。</p></div><p id="scanStatus" role="status"></p>`,async x=>{
-  if(!frame||reading)return
-  reading=true
-  const msg=$('#scanStatus')
-  msg.textContent='端末内で候補を検索中…'
-  await new Promise(resolve=>setTimeout(resolve,60))
-  if(!modal.open||!msg.isConnected)return
+ popup('画像をまとめて登録',`<p>${k?'縦の「所持戦法」一覧':'横の武将一覧（8列）'}を複数選択できます。次の画面で全画像の候補をまとめて保存します。</p>
+ <p class="hint">${k?'0/1も所持として扱います。伝授可能タブは対象外です。':'名前とLvが見える2段を読み取ります。少し重ねて撮影しても大丈夫です。'}画像は端末内で処理し、保存しません。</p>
+ <label class="card">スクリーンショットを選択<input type="file" name="screens" accept="image/*" multiple required></label>
+ <div id="adjust" hidden><b id="batchTotal"></b>
+ <p class="hint">各画像の位置を自動調整します。必要な画像だけ手動で調整できます。</p>
+ <select aria-label="調整する画像" id="whichFrame"></select>
+ <div id="aligned"><canvas id="alignment"></canvas>
+ <label>上下位置 <output id="position"></output><input id="offsetFrame" type="range" min="${k?-13:-112}" max="${k?111:79}"></label>
+ ${btn('自動位置に戻す','','muted')}</div></div>
+ <p id="scanStatus" role="status"></p><progress id="readBar" style="width:100%" hidden></progress>`,async()=>{
+  if(reading||!files.length)return
+  reading=true;seq++;releaseFrame(frame);frame=null
+  submit.disabled=file.disabled=true;adjust.hidden=true;bar.hidden=false;bar.max=files.length
+  const active=()=>modal.open&&msg.isConnected
   try{
-   const shift=Number(x.offset)
-   const rows=readScreen(ctx.getImageData(0,0,frame.width,frame.height).data,k,shift)
-   modal.close();reviewRows(rows,k,frame)
-  }finally{reading=false}
- },'候補を読み取る')
- let frame,ctx,reading=false,seq=0
- const file=$('input[name=screen]'),off=$('input[name=offset]'),align=$('#align'),msg=$('#scanStatus'),submit=modal.querySelector('form>button:last-child')
+   const data=await batchRead(files,k,offsets,active,i=>{msg.textContent=(i+1)+' / '+files.length+'枚を読み取り中…';bar.value=i})
+   if(!data||!active())return
+   if(!data.rows.length){msg.textContent=data.errors.join(' ／ ');return}
+   modal.close();reviewBatch(data,k,files.length)
+  }finally{if(active()){reading=false;file.disabled=false;bar.hidden=true;submit.disabled=false;adjust.hidden=false;aligned.hidden=true}}
+ },'まとめて読み取る')
+ const file=$('input[name=screens]'),which=$('#whichFrame'),off=$('#offsetFrame'),adjust=$('#adjust'),aligned=$('#aligned'),msg=$('#scanStatus'),bar=$('#readBar'),submit=modal.querySelector('form>button:last-child')
+ let files=[],offsets=[],seq=0,frame=null,reading=false
  submit.disabled=true
- const paint=()=>{
+ function paint(){
   if(!frame)return
   const canvas=$('#alignment'),c=canvas.getContext('2d'),shift=+off.value
   $('#position').textContent=shift
-  canvas.width=frame.width;canvas.height=k?665:542
-  c.drawImage(frame,0,k?-585:-69)
-  c.strokeStyle='#00ffe0';c.lineWidth=k?3:4
+  canvas.width=frame.canvas.width;canvas.height=k?665:542
+  c.drawImage(frame.canvas,0,k?-585:-69);c.strokeStyle='#00ffe0';c.lineWidth=k?3:4
   for(let i=0;i<(k?5:16);i++){
    const x=k?172:209+144.22*(i%8),y=(k?39+125.3*i:141+191.6*(i>>3))+shift
-   if(k&&y>608)continue
-   c.strokeRect(x,y,k?145:108,k?29:42)
+   if(!k||y<608)c.strokeRect(x,y,k?145:108,k?29:42)
   }
  }
- off.oninput=paint
- align.querySelector('button').onclick=()=>{off.value=0;paint()}
- file.onchange=async()=>{
-  const f=file.files[0],token=++seq
-  frame=null;submit.disabled=true;align.hidden=true
-  if(!f)return
-  const url=URL.createObjectURL(f)
+ async function preview(){
+  const i=+which.value,token=++seq
+  releaseFrame(frame);frame=null;aligned.hidden=true;msg.textContent='位置を確認中…'
   try{
-   const img=new Image();img.src=url;await img.decode()
-   if(seq!==token||!msg.isConnected)return
-   if(Math.abs(img.naturalWidth/img.naturalHeight/(k?709/1536:1536/709)-1)>.025)throw Error('画面の縦横比が異なります。'+(k?'縦の戦法一覧':'横の武将一覧')+'を選択してください。')
-   const buffer=document.createElement('canvas')
-   buffer.width=k?709:1536;buffer.height=k?1536:709
-   ctx=buffer.getContext('2d',{willReadFrequently:true})
-   ctx.drawImage(img,0,0,buffer.width,buffer.height)
-   if(k&&!ownedTab(ctx.getImageData(0,0,709,1536).data))throw Error('所持戦法タブを確認できません。左下の「所持戦法」を選び、画面全体を撮影してください。')
-   frame=buffer;align.hidden=false;off.value=0;paint();msg.textContent='';submit.disabled=false
-  }catch(err){msg.textContent=err.message||'画像を開けません。'}
-  finally{URL.revokeObjectURL(url)}
+   const f=await loadScreen(files[i],k)
+   if(!msg.isConnected||!modal.open||token!==seq){releaseFrame(f);return}
+   frame=f;off.value=offsets[i]??detectY(f.pixels,k)
+   aligned.hidden=false;msg.textContent='';paint()
+  }catch(e){if(token===seq)msg.textContent=e.message+' この画像だけスキップできます。'}
  }
+ off.oninput=()=>{offsets[+which.value]=+off.value;paint()}
+ aligned.querySelector('button').onclick=()=>{if(frame){delete offsets[+which.value];off.value=detectY(frame.pixels,k);paint()}}
+ which.onchange=preview
+ file.onchange=()=>{
+  files=Array.from(file.files);offsets=[];seq++
+  submit.disabled=adjust.hidden=!files.length
+  if(!files.length)return
+  $('#batchTotal').textContent=files.length+'枚を選択中'
+  which.innerHTML=opts(files.map((f,i)=>[i,(i+1)+'枚目　'+f.name]),0)
+  preview()
+ }
+ modal.addEventListener('close',()=>{seq++;releaseFrame(frame);frame=null},{once:true})
+}
+function reviewBatch(data,k,total){
+ const {rows,errors}=data,choices=D.cards.filter(c=>c.k===k).sort((a,b)=>a.name.localeCompare(b.name,'ja'))
+ const pages=[...new Set(rows.map(r=>r.index))]
+ let pos=0
+ popup('候補をまとめて確認',`<p>${pages.length} / ${total}枚を読み取りました。全画像のチェック済み行を一度に登録します。</p>
+ ${errors.length?'<details class="warn"><summary>読めなかった画像 '+errors.length+'枚</summary>'+errors.map(esc).join('<br>')+'</details>':''}
+ <p class="hint">同じ候補は最大1件を選択。Lv・凸が異なる場合はどちらも未選択です。画像と名前を照合してください。</p>
+ <div class="bar"><button id="previousImg" type="button">前</button><select id="pageImg" aria-label="画像番号"></select><button id="nextImg" type="button">次</button></div>
+ <p id="batchCount"></p><div id="reviewList"></div>
+ <button type="button" id="nextBottom" class="wide">次の画像を確認 ›</button>
+ ${k?'':'<label class="pick"><input type="checkbox" name="replace">登録済みのLv・凸も更新する</label>'}
+ <p class="hint">未選択の行、所持枚数、メモは変更しません。</p>`,x=>{
+  const fields={replace:x.replace}
+  rows.forEach((r,i)=>{
+   if(!r.checked)return
+   fields['ok'+i]=true;fields['id'+i]=r.id;fields['lv'+i]=r.level;fields['rank'+i]=r.rank
+  })
+  const edits=planImport(rows,k,fields)
+  if(!edits.length)throw Error('登録する行を選択してください。')
+  const mods=edits.filter(a=>a.changed)
+  if(!confirm('全画像から'+kinds[k]+' '+edits.length+'件を登録します。未選択 '+(rows.length-edits.length)+'件は除外します。'+(mods.length?'\n上書き '+mods.length+'件\n'+mods.slice(0,8).map(a=>a.changed).join('\n'):'')+'\n保存しますか？'))return
+  return save(()=>applyImport(edits),edits.length+'件を登録しました')
+ },'まとめて登録')
+ modal.querySelector('form').noValidate=true
+ const select=$('#pageImg'),list=$('#reviewList'),submit=modal.querySelector('form>button:last-child')
+ function update(){
+  const picked=rows.filter(r=>r.checked)
+  const seen=new Set(),conflicts=new Set()
+  for(const r of picked){if(seen.has(r.id))conflicts.add(r.id);seen.add(r.id)}
+  select.innerHTML=opts(pages.map((n,j)=>[j,(n+1)+'枚目　'+picked.filter(r=>r.index===n).length+'件選択']),pos)
+  const issues=rows.filter(r=>!r.checked&&['要確認','数値相違'].includes(r.state))
+  $('#batchCount').textContent='全体 '+picked.length+' / '+rows.length+'件選択 ・ 要確認 '+issues.length+'件'
+  if(conflicts.size)$('#batchCount').textContent+=' ／ 重複を解除してください：'+[...conflicts].map(id=>nm(id)+'（'+picked.filter(r=>r.id===id).map(r=>r.index+1).join('・')+'枚目）').join('、')
+  submit.textContent='全画像から '+picked.length+'件を登録'
+  submit.disabled=!picked.length||!!conflicts.size||picked.some(r=>!r.id)
+ }
+ function paint(){
+  $('#previousImg').disabled=!pos
+  $('#nextImg').disabled=pos===pages.length-1
+  $('#nextBottom').hidden=pos===pages.length-1
+  list.replaceChildren()
+  for(const [i,r] of rows.entries()){
+   if(r.index!==pages[pos])continue
+   const sec=document.createElement('section');sec.className='card scanItem'
+   const options=r.candidates.map(v=>[v.id,'候補　'+v.name])
+   const more=choices.filter(c=>!r.candidates.some(v=>v.id===c.id)).map(c=>[c.id,c.name])
+   sec.innerHTML=`<div class="bar"><b>${k?(r.j+1)+'行目':((r.j>>3)+1)+'段目 ・ '+(r.j%8+1)+'列'}</b>${r.state==='候補'?tag('候補'):'<span class="warn">'+esc(r.state)+'</span>'}</div>
+   <div class="row"><img class="clipImg" style="width:${k?70:54}%" alt="元画像の名前" src="${r.preview}"><label class="pick"><input type="checkbox" ${r.checked?'checked':''}>登録</label></div>
+   <select aria-label="名前 ${i+1}">${opts([['','名称を選択'],...options,...more],r.id)}</select>
+   ${k?'':'<div class="pair">'+num('Lv','lv'+i,r.level,'max="999"')+rankPicker('rank'+i,r.rank)+'</div>'}
+   <p class="hint"></p>`
+   const box=sec.querySelector('input'),name=sec.querySelector('select')
+   function status(){
+    const a=card(r.id)
+    sec.querySelector('p').textContent=a?joinInfo(a.owned?'所持済み':'未登録',!k&&S.levels[a.id]?'現在Lv '+S.levels[a.id]:'',!k&&a.rank!==''?'現在 '+a.rank+'凸':'',rows.some(v=>v!==r&&v.checked&&v.id===r.id)?'他の行で選択中':''):'名前を選んでください'
+   }
+   box.onchange=()=>{r.checked=box.checked;status();update()}
+   name.onchange=()=>{r.id=name.value;if(!r.id)box.checked=r.checked=false;status();update()}
+   if(!k){
+    sec.querySelector('input[type=number]').oninput=e=>r.level=e.target.value
+    sec.querySelector('.pair select').onchange=e=>r.rank=e.target.value
+   }
+   status();list.append(sec)
+  }
+  update();modal.scrollTop=0
+ }
+ select.onchange=()=>{pos=+select.value;paint()}
+ $('#previousImg').onclick=()=>{if(pos>0){pos--;paint()}}
+ $('#nextImg').onclick=$('#nextBottom').onclick=()=>{if(pos<pages.length-1){pos++;paint()}}
+ paint()
 }
 function ownedTab(p){
  const blue=x=>{
@@ -589,54 +778,6 @@ function ownedTab(p){
 function shouldSelect(r,k){
  const [a,b]=r.top
  return !!a&&a.score>=.49&&a.score-(b?.score||0)>=.04&&(k===1||r.rank!=='')
-}
-function reviewRows(rows,k,frame){
- rows=rows.filter(r=>!k||r.y<1208)
- const choices=D.cards.filter(c=>c.k===k).sort((a,b)=>a.name.localeCompare(b.name,'ja'))
- const ids=new Set()
- let needsCheck=0
- const items=rows.map((r,i)=>{
-  const suggested=r.top.filter(v=>v.score>.26)
-  const first=suggested[0]?.id||''
-  const selected=shouldSelect(r,k)&&!ids.has(first)
-  if(!selected)needsCheck++
-  ids.add(first)
-  const candidates=suggested.map(v=>[v.id,'候補　'+v.name])
-  const other=choices.filter(c=>!suggested.some(v=>v.id===c.id)).map(c=>[c.id,c.name])
-  return `<section class="card scanItem">
-  <div class="bar"><strong>${k?(i+1)+'行目':((i>>3)+1)+'段目 ・ '+(i%8+1)+'列'}</strong>${selected?tag('候補'):'<span class="warn">要確認</span>'}</div>
-  <div class="row"><canvas class="cutout"></canvas><label class="pick"><input type="checkbox" name="ok${i}" ${selected?'checked':''}>登録</label></div>
-  <select name="id${i}" aria-label="名称 ${i+1}">${opts([['','名称を選択'],...candidates,...other],first)}</select>
-  ${k?'':'<div class="pair">'+num('Lv','lv'+i,r.level,'max="999"')+rankPicker('rank'+i,r.rank)+'</div>'}
-  <p class="hint" id="existing${i}"></p>
-  </section>`
- }).join('')
- popup('候補を確認',`<p>画像と候補を照合し、登録する行にチェックを入れてください。要確認は ${needsCheck} 件。未チェックの行は保存されません。</p>
- <p class="hint">${k?'所持戦法として登録します。残数や装備先は変更しません。':'赤い印の数を凸候補とします。空欄は変更しません。既存の所持枚数は維持します。'}</p>
- ${items}
- ${k?'':'<label class="pick"><input type="checkbox" name="replace">登録済みのLv・凸も入力値で更新する</label>'}
- <p id="pickCount"></p><p class="hint">未選択の行・他の登録内容はそのままです。</p>`,x=>{
-  const updates=planImport(rows,k,x)
-  if(!updates.length)throw Error('登録する行にチェックを入れてください')
-  const replacements=updates.filter(u=>u.changed)
-  if(!confirm(kinds[k]+' '+updates.length+'件を所持にします。'+(replacements.length?'\n更新対象\n'+replacements.map(u=>u.changed).join('\n'):'')+'\n保存しますか？'))return
-  return save(()=>applyImport(updates),updates.length+'件を確認・登録しました')
- },'選択した行を登録')
- const form=modal.querySelector('form')
- const update=()=>{
-  const e=form.elements
-  $('#pickCount').textContent=rows.filter((_,i)=>e['ok'+i].checked).length+'件を選択中'
-  rows.forEach((r,i)=>{
-   const c=card(e['id'+i].value)
-   $('#existing'+i).textContent=c?joinInfo(c.owned?'所持済み':'新規所持',!k&&S.levels[c.id]?'現在 Lv.'+S.levels[c.id]:'',!k&&c.rank!==''?'現在 '+c.rank+'凸':''):'選択してください'
-  })
- }
- form.onchange=update;update()
- modal.querySelectorAll('.cutout').forEach((canvas,i)=>{
-  const {x,y}=rows[i]
-  canvas.width=k?520:114;canvas.height=k?49:45
-  canvas.getContext('2d').drawImage(frame,k?148:x-57,y-(k?15:12),canvas.width,canvas.height,0,0,canvas.width,canvas.height)
- })
 }
 function planImport(rows,k,x){
  const seen=new Set(),result=[]
@@ -856,5 +997,6 @@ async function pasteResult(){
  }catch{field.focus();alert('ChatGPTの回答をコピーし、回答欄を長押しして貼り付けてください。')}
 }
 
+modal.addEventListener('close',()=>{if(!modal.open)modal.replaceChildren()})
 init()
 </script></body></html>
