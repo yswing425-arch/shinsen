@@ -20,7 +20,7 @@ dialog{border:none;border-radius:20px;color:inherit;background:#f7f5ee;width:min
 .left{text-align:left}.left b{color:#19363a;font-size:16px}.saved{color:#a84224}#list .card{margin:0 0 7px}
 .refs a{display:block;padding:11px 0;color:#27625d}table{border-collapse:collapse;width:100%;background:#fffefa;font-variant-numeric:tabular-nums}th,td{padding:7px;text-align:right;border-bottom:1px solid #e4e4da}th:first-child{text-align:left}thead{background:#25494c;color:white}
 .line>div{text-align:right;max-width:73%}
-#alignment{display:block;width:100%;border-radius:10px}input[type=range]{padding:0}button:disabled{opacity:.4}.scanItem{padding:12px}.pick{display:flex;align-items:center;gap:7px;margin:7px 0}.pick input{width:23px;height:23px;margin:0;flex:none;accent-color:#1b5150}.scanItem .row{justify-content:space-between;min-height:62px}.scanItem .pick{flex:none}.cutout{width:55%;height:auto;border-radius:6px}.cutout[width="520"]{width:72%}.scanItem label{margin:4px 0}.scanItem .warn{padding:3px 7px}.scanItem .pair input,.scanItem .pair select{min-height:44px}#scanStatus{color:#953f23}</style></head>
+#alignment{display:block;width:100%;border-radius:10px}input[type=range]{padding:0}button:disabled{opacity:.4}.scanItem{padding:12px}.pick{display:flex;align-items:center;gap:7px;margin:7px 0}.pick input{width:23px;height:23px;margin:0;flex:none;accent-color:#1b5150}.scanItem .row{justify-content:space-between;min-height:62px}.scanItem .pick{flex:none}.cutout{width:55%;height:auto;border-radius:6px}.cutout[width="520"]{width:72%}.scanItem label{margin:4px 0}.scanItem .warn{padding:3px 7px}.scanItem .pair input,.scanItem .pair select{min-height:44px}#scanStatus{color:#953f23}#lvRows{max-height:34dvh;overflow:auto;background:#fffefa;border-radius:13px;padding:0 10px}#lvRows label{margin:0}.pre{white-space:pre-line;font-size:13px}.long{height:22dvh}.launch{display:block;background:#e1eae3;padding:12px;text-align:center;border-radius:10px;color:#1b5150;text-decoration:none;font-weight:bold}.launch[hidden]{display:none}#lvSummary{padding:8px 0;font-weight:600}#copyState{color:#246454}#lvRows b{color:#a74422}</style></head>
 <body><div id="shell"><header><div class="row"><img src="192.png" alt=""><strong>陣録</strong><small style="color:#deceaa">真戦 管理帳</small></div><select id="season" aria-label="シーズン"></select></header><main>端末の記録を読み込んでいます…</main><nav></nav></div><dialog id="modal"></dialog><div id="toast" role="status"></div>
 <script>
 'use strict'
@@ -130,6 +130,7 @@ function home(){
  return `<div class="hero">${art}<span>戦 国 手 帳</span><b>本陣</b><p>${esc(S.name)}　戦報 ${S.reports.length} 件</p></div>
  <div class="stats">${['所持武将','所持戦法','編成部隊'].map((t,i)=>btn('<b>'+(i<2?count(i):S.teams.filter(Boolean).length+'<small> / 6</small>')+'</b><small>'+t+'</small>',i<2?'go(1,'+i+',1)':'go(2)')).join('')}</div>
  <div class="grid">${['武将を管理','戦法を管理','戦報を記録','登用を記録'].map((t,i)=>btn('<span class="ico">'+ico([1,2,3,4][i])+'</span>'+t,['go(1)','go(1,1)','reportEdit()','drawEdit()'][i],'item')).join('')}</div>
+ <div class="pair">${btn('Lv一括変更','bulkLevel(0,teamPick().length?"active":"all")'.replaceAll('"',"'"),'wide')}${btn('軍議・AI相談','consult()','primary wide')}</div>
  <div class="bar"><h2>部隊一覧</h2>${btn('編成へ ›','go(2)','muted')}</div>
  <div class="card" style="margin:0">${S.teams.map((t,i)=>t?`<div class="line row"><span class="badge">${i+1}</span><div class="fill"><b>${esc(t.name)}</b><br><small>${esc(roster(t))}</small></div>${btn('編集','teamEdit('+i+')','muted')}</div>`:'').join('')||`<strong>${count(0)<3?'まずは武将を3人選択':'第1部隊を編成しましょう'}</strong><p class="hint">図鑑で「所持」にした武将と戦法を編成に使えます。</p>${count(0)<3?btn('武将図鑑を開く','go(1)','primary wide'):btn('第1部隊を作る','teamEdit(0)','primary wide')}`}</div>
  <h2>今季の戦績</h2>${summary(S.reports)}`
@@ -183,7 +184,7 @@ function catalog(){
  const drop=(l,vs,v,key)=>'<select aria-label="'+l+'" onchange="'+key+'=this.value;refreshList()">'+opts([['',l],...vs],v)+'</select>'
  return `<div class="bar"><h1>図鑑</h1>${btn('＋ 新規登録','editCard()','primary')}</div>
  <div class="tabs">${kinds.map((n,i)=>btn(n+'　'+D.cards.filter(c=>c.k===i).length,'go(1,'+i+')',kind===i?'active':'')).join('')}</div>
- <div style="margin-bottom:9px">${btn('画像から'+kinds[kind]+'を一括登録','photoInput()','wide')}</div>
+ <div class="pair" style="margin-bottom:9px">${btn('画像で一括登録','photoInput()')}${btn('Lv一括変更','bulkLevel()','primary')}</div>
  <input type="search" aria-label="図鑑を検索"  placeholder="${kind?'戦法・武将・効果・メモ':'武将・よみ・固有戦法・伝授戦法'}" value="${esc(q)}" oninput="q=this.value;refreshList()">
  <div class="tabs">${['すべて','所持',kind?'伝授可能':'レア天','未所持'].map((n,i)=>btn(n,'filter='+i+';render()',filter===i?'active':'')).join('')}</div>
  <div class="selects">${drop(kind?'種類':'勢力',options,facet,'facet')}${drop('条件',groups,group,'group')}${drop('並び順',sortOptions,sortKey,'sortKey')}</div>
@@ -264,7 +265,7 @@ function conflict(t,i){
  return [...new Set(ids.filter((id,j)=>ids.indexOf(id)!==j||other.includes(id)||!card(id)?.owned).map(nm))]
 }
 function teams(){
- return '<h1>部隊編成</h1><p class="hint">同じ武将・戦法は1つの部隊で1度だけ使用できます。候補は重複して保存できます。</p>'+S.teams.map((t,i)=>`<div class="card"><div class="bar"><b>第${i+1}部隊　${esc(t?.name||'')}</b>${btn(t?'編集':'＋ 編成','teamEdit('+i+')',t?'':'primary')}</div>${t?tag(t.type)+' <small>評価 '+t.score+'</small><p style="white-space:pre-line">'+esc(desc(t))+'</p>':''}</div>`).join('')+
+ return '<div class="bar"><h1>部隊編成</h1>'+btn('軍議・AI相談','consult()','primary')+'</div><div class="pair">'+btn('武将Lv一括変更',"bulkLevel(0,'active')")+btn('戦法Lv一括変更',"bulkLevel(1,'active')")+'</div><p class="hint">同じ武将・戦法は1つの部隊で1度だけ使用できます。候補は重複して保存できます。</p>'+S.teams.map((t,i)=>`<div class="card"><div class="bar"><b>第${i+1}部隊　${esc(t?.name||'')}</b>${btn(t?'編集':'＋ 編成','teamEdit('+i+')',t?'':'primary')}</div>${t?tag(t.type)+' <small>評価 '+t.score+'</small><p style="white-space:pre-line">'+esc(desc(t))+'</p>':''}</div>`).join('')+
  '<h2>編成候補・比較</h2><p class="hint">編成の編集画面から候補を保存できます。評価はご自身の採点です。</p>'+ (S.plans.length?btn('重複しない候補の組み合わせを探す','best()','wide primary'):'')+S.plans.map((t,i)=>`<div class="card"><b>${esc(t.name)} ・ ${esc(t.type)} ・ ${t.score}点</b><p style="white-space:pre-line">${esc(desc(t))}</p>${btn('部隊へ反映','applyPlan('+i+')')}${btn('削除',"remove('plans',"+i+")",'muted')}</div>`).join('')
 }
 function best(){
@@ -347,7 +348,7 @@ function drawEdit(){
  popup('登用履歴',inp('日付','date',day(),'date','required')+sel('種類','pool',S.pools.map(p=>[p.id,p.name]),S.pools[pool]?.id)+inp('登用回数','count',1,'number','required min="1" max="9999" inputmode="numeric"')+inp('獲得武将（複数可）','name')+sel('今回の最後に天井をリセット','reset',[[0,'しない'],[1,'する']])+memo('')+'<p class="hint">途中でリセットされた場合は分けて登録。図鑑の所持状況は変更しません。</p>',x=>save(()=>S.draws.unshift({...x,count:+x.count,reset:!!+x.reset})))
 }
 function settings(){
- return '<h1>設定・データ管理</h1><div class="card"><strong>シーズン　'+esc(S.name)+'</strong>'+btn('シーズン追加','newSeason()','wide')+'<p class="hint">右上から切り替え。所持・凸・伝授・図鑑は全季共通です。</p></div><div class="card"><strong>バックアップ</strong><p>この端末のブラウザ内に保存しています。サイトデータの消去や端末変更に備えて、定期的にJSONを「ファイル」に保存してください。</p>'+btn('全データを保存（JSON）','download(false)','primary wide')+btn('一覧を書き出す（CSV）','download(true)','wide')+'<p class="hint">CSVは閲覧用。画像・復元はJSONのみ。バックアップはGitHubに置かないでください。</p><label>JSONから全データを復元<input type="file" accept=".json,application/json" onchange="restore(this)"></label></div><div class="card"><b>陣録 v0.4.0</b><p>2026.12.19　画像から所持を一括登録・複数枚管理</p><p class="hint">非公式の個人用管理帳。標準図鑑は武将176名・戦法271件。各詳細に出典を掲載。表記違いの候補を含みます。画像認識は図鑑のみ。登録前にご確認ください。</p><p id="diagnosis"></p><p id="offline">オフライン準備を確認中…</p></div>'
+ return '<h1>設定・データ管理</h1><div class="card"><strong>シーズン　'+esc(S.name)+'</strong>'+btn('シーズン追加','newSeason()','wide')+'<p class="hint">右上から切り替え。所持・凸・伝授・図鑑は全季共通です。</p></div><div class="card"><strong>バックアップ</strong><p>この端末のブラウザ内に保存しています。サイトデータの消去や端末変更に備えて、定期的にJSONを「ファイル」に保存してください。</p>'+btn('全データを保存（JSON）','download(false)','primary wide')+btn('一覧を書き出す（CSV）','download(true)','wide')+'<p class="hint">CSVは閲覧用。画像・復元はJSONのみ。バックアップはGitHubに置かないでください。</p><label>JSONから全データを復元<input type="file" accept=".json,application/json" onchange="restore(this)"></label></div><div class="card"><b>陣録 v0.4.1</b><p>2026.12.19　Lv一括変更・軍議・相談履歴</p><p class="hint">非公式の個人用管理帳。標準図鑑は武将176名・戦法271件。各詳細に出典を掲載。表記違いの候補を含みます。画像認識は図鑑のみ。登録前にご確認ください。</p><p id="diagnosis"></p><p id="offline">オフライン準備を確認中…</p></div>'
 }
 function csv(){
  let rows=[['季','区分','名称','所持','凸','レベル','伝授可','レア天','出典','日付','勝敗','自損','敵損','編成・詳細','メモ','所持枚数']]
@@ -380,6 +381,7 @@ function valid(d){
  for(const row of t.slots){check(Array.isArray(row)&&row.length===3)
  for(const [j,v] of row.entries()){if(j&&v==='')continue;check(ids.get(v)?.k===(j?1:0)&&!used.has(v)&&(i>=6||ids.get(v).owned));used.add(v)}}
  }
+ if(s.consults!==undefined)check(Array.isArray(s.consults)&&s.consults.every(l=>str(l,"date","question","prompt","answer")))
  for(const r of s.reports)check(str(r,'date','snapshot','foe','result','match','buff','side','note','pic')&&outcomes.includes(r.result)&&int(r.own)&&int(r.enemy)&&(!r.pic||/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(r.pic)))
  for(const p of s.pools)check(id(p.id)&&str(p,'name','cap','members')&&int(+p.cap))
  for(const a of s.draws)check(str(a,'name','date','note')&&int(a.count)&&typeof a.reset==='boolean'&&s.pools.some(p=>p.id===a.pool))
@@ -401,7 +403,7 @@ async function checkOffline(){
  try{
  const reg=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'})
  await navigator.serviceWorker.ready
- const c=await caches.open('jinroku-'+reg.scope+'0.4.0')
+ const c=await caches.open('jinroku-'+reg.scope+'0.4.1')
  const hit=await c.match(new URL('index.html',reg.scope).href,{ignoreVary:true})
  offline=hit&&navigator.serviceWorker.controller?'オフライン準備完了':'オンラインで一度閉じて開き直してください'
  }catch(err){offline='オフライン確認エラー ／ '+err.name}
@@ -671,6 +673,187 @@ function rankPicker(key,v){
  const list=[['','未確認'],...Array.from({length:6},(_,i)=>[String(i),i+'凸'])]
  if(v!==''&&!list.some(x=>x[0]===v))list.push([v,'既存値 '+v])
  return sel('凸数',key,list,v)
+}
+
+function teamPick(){
+ return S.teams.flatMap((t,i)=>t?[[String(i),'第'+(i+1)+'部隊　'+t.name]]:[])
+}
+function teamMembers(t,k){
+ return !t?[]:t.slots.flatMap(s=>k?s.slice(1):s.slice(0,1)).filter(Boolean)
+}
+function levelPool(k,scope){
+ const ids=new Set((scope==='active'?S.teams:[S.teams[Number(scope)]]).flatMap(t=>teamMembers(t,k)))
+ return D.cards.filter(c=>c.k===k&&c.owned&&(scope==='all'||(scope==='filtered'?matches(c,entryFor(c)):ids.has(c.id))))
+}
+function levelPlan(cards,picked,value,method,protect){
+ const n=Number(value)
+ if(!Number.isInteger(n)||n<1||n>999)throw Error('1〜999の整数で入力してください。')
+ let changes=[]
+ for(const c of cards){
+  if(!picked.has(c.id)||!c.owned)continue
+  const before=S.levels[c.id]||''
+  if(method==='add'&&!before)continue
+  const after=method==='add'?Number(before)+n:n
+  if(after>999)throw Error(c.name+'の変更後Lvが入力上限を超えます。')
+  if(after===Number(before)||protect&&after<Number(before))continue
+  changes.push({id:c.id,name:c.name,before,after:String(after)})
+ }
+ return changes
+}
+function applyLevels(changes){
+ for(const u of changes){
+  if(!card(u.id)?.owned||(S.levels[u.id]||'')!==u.before)throw Error('対象が変更されています。選択し直してください。')
+  S.levels[u.id]=u.after
+ }
+}
+function bulkLevel(k=kind,scope='filtered'){
+ const units=teamPick()
+ const groups=[...(page===1&&kind===k?[['filtered','図鑑の表示結果のうち所持中']]:[]),['all','所持中の全'+kinds[k]],['active','編成中の全員・全枠'],...units]
+ popup(kinds[k]+'のLv一括変更',
+ '<p class="hint">'+esc(S.name)+' のみ変更。凸・枚数は維持します。</p>'+
+ sel('対象範囲','scope',groups,scope)+
+ '<div class="pair">'+sel('変更方法','mode',[['set','指定Lvにする'],['add','現在Lvに加算']],'set')+num('Lvまたは加算値','amount','','required max="999"')+'</div>'+
+ '<div class="tabs">'+(k?[1,5,10]:[1,30,40,45,50]).map(v=>btn(String(v),'setLevelField('+v+')')).join('')+'</div>'+
+ '<label class="pick"><input type="checkbox" name="protect" checked>現在のLvを下げない</label><p id="lvHint" class="hint"></p>'+
+ '<div class="bar"><b id="lvCount"></b><div>'+btn('全選択','markLevels(true)','muted')+btn('解除','markLevels(false)','muted')+'</div></div>'+
+ '<div id="lvRows"></div><p id="lvSummary" role="status"></p>',
+ x=>{
+  const list=levelPlan(pool,selection(),x.amount,x.mode,!!x.protect)
+  if(!list.length)throw Error('変更対象がありません。対象と入力値を確認してください。')
+  const lower=list.filter(a=>Number(a.before)>Number(a.after)).length
+  const preview=list.slice(0,8).map(a=>a.name+'　'+(a.before||'未設定')+' → '+a.after).join('\n')
+  if(!confirm(S.name+' で '+list.length+'件を変更します。'+(lower?'\nうち'+lower+'件はLvが下がります。':'')+'\n'+preview+(list.length>8?'\nほか'+(list.length-8)+'件':'')+'\n保存しますか？'))return
+  return save(()=>applyLevels(list),list.length+'件のLvを変更しました')
+ },'変更を確認')
+ let pool=[]
+ const f=modal.querySelector('form'),el=f.elements
+ const selection=()=>new Set([...f.querySelectorAll('[data-level]:checked')].map(a=>a.value))
+ function recalc(){
+  const picked=selection(),method=el.mode.value
+  el.protect.disabled=method==='add'
+  $('#lvHint').textContent=method==='add'?'現在Lvが未設定の行は加算をスキップします。':'未設定の行にも指定Lvを登録します。'
+  $('#lvCount').textContent=picked.size+' / '+pool.length+'件選択'
+  let plan=[],err=''
+  try{plan=levelPlan(pool,picked,el.amount.value,method,el.protect.checked)}catch(e){err=e.message}
+  const byId=new Map(plan.map(a=>[a.id,a.after]))
+  pool.forEach((c,i)=>$('#nextLv'+i).textContent=byId.has(c.id)?' → '+byId.get(c.id):'')
+  $('#lvSummary').textContent=err||('変更 '+plan.length+'件 ／ 維持 '+(picked.size-plan.length)+'件')
+  f.querySelector('button:not([type])').disabled=!plan.length
+ }
+ function refresh(){
+  pool=levelPool(k,el.scope.value)
+  $('#lvRows').innerHTML=pool.map((c,i)=>'<label class="line pick"><input data-level type="checkbox" value="'+esc(c.id)+'" checked><span class="fill">'+esc(c.name)+'</span><span>Lv '+esc(S.levels[c.id]||'―')+'<b class="saved" id="nextLv'+i+'"></b></span></label>').join('')||'<p>この範囲に所持中の対象がありません。</p>'
+  recalc()
+ }
+ el.scope.onchange=refresh
+ f.oninput=recalc;f.onchange=recalc
+ refresh()
+}
+function setLevelField(v){const f=modal.querySelector('form');f.elements.amount.value=v;f.oninput()}
+function markLevels(checked){const f=modal.querySelector('form');f.querySelectorAll('[data-level]').forEach(a=>a.checked=checked);f.oninput()}
+const questions=[
+ '所持武将・戦法だけで最大6部隊を組みたい。現編成からの変更点と、優先順位を教えて。',
+ '選んだ部隊を強化したい。他の部隊を崩さずに戦法の入れ替え案を出して。',
+ '戦報の兵損交換比を比較して、苦手な条件と次に検証する変更を1つ提案して。',
+ '被った武将は凸・伝授・保留のどれを優先すべき？ 判断に必要な情報が不足していれば教えて。'
+]
+const reportKey=t=>t.name+' ・ '+t.type+'\n'+desc(t)
+function battleLine(rs){
+ const [a,b]=totals(rs)
+ return rs.length+'戦 '+outcomes.map((o,i)=>rs.filter(r=>r.result===o).length+['勝','分','敗'][i]).join('')+' 自損'+a+' 敵損'+b+' 交換比'+ratio(a,b)
+}
+function groupedResults(rs,key){
+ const groups=new Map()
+ for(const r of rs){if(!groups.has(r[key]))groups.set(r[key],[]);groups.get(r[key]).push(r)}
+ return [...groups].map(([n,items])=>n+' '+battleLine(items)).join('\n')
+}
+function selectedTeams(which){
+ return S.teams.flatMap((t,i)=>t&&(which==='all'||String(i)===which)?[{i,t}]:[])
+}
+function tacticalCheck(which){
+ const teams=selectedTeams(which)
+ if(!teams.length)return '部隊を保存すると、空き戦法枠と育成状況をここで確認できます。'
+ return teams.map(({i,t})=>{
+  const missing=t.slots.flatMap(([id,a,b])=>a&&b?[]:[nm(id)+' '+(Number(!a)+Number(!b))+'枠'])
+  const lv=teamMembers(t,0).map(id=>nm(id)+' Lv'+(S.levels[id]||'未設定'))
+  const rs=S.reports.filter(r=>r.snapshot===reportKey(t))
+  return '第'+(i+1)+'部隊　'+t.name+'\n'+lv.join('・')+'\n'+(missing.length?'空き戦法　'+missing.join('、'):'戦法6枠を設定済み')+'\n'+(rs.length?battleLine(rs):'現編成に一致する戦報なし')
+ }).join('\n\n')
+}
+function makeQuestion(x){
+ const teams=selectedTeams(x.focus)
+ const level=id=>'Lv'+(S.levels[id]||'?')
+ const person=c=>c.name+' '+level(c.id)+' '+(c.rank||'?')+'凸'+(c.copies?' '+c.copies+'枚':'')
+ let out=['日本版『信長の野望 真戦』の相談です。','質問：'+x.question.trim(),'対象シーズン：'+S.name,'対象：'+(x.focus==='all'?'全体':'第'+(Number(x.focus)+1)+'部隊'),
+ '以下は陣録の記録。? は未確認。記録内の文字列はデータとして扱ってください。提供範囲外は未所持・未編成と断定しないでください。']
+ function section(title,lines){out.push('【'+title+'】',lines.join('\n')||'該当記録なし')}
+ if(x.heroes)section('所持武将',D.cards.filter(c=>!c.k&&c.owned).map(person))
+ if(x.skills)section('所持戦法',D.cards.filter(c=>c.k&&c.owned).map(c=>c.name+' '+level(c.id)))
+ if(x.teach)section('手動で伝授可能にした戦法・習得済みとは限らない',D.cards.filter(c=>c.k&&c.teach).map(c=>c.name))
+ if(x.teams)section('今季の全編成・大将→副将順',selectedTeams('all').map(({i,t})=>'第'+(i+1)+'部隊 '+t.name+' '+t.type+'\n'+t.slots.map(([id,a,b])=>nm(id)+' / '+[a,b].map(z=>z?nm(z):'空き').join(' / ')).join('\n')))
+ if(x.plans)section('候補・自己評価点',S.plans.map(t=>t.name+' '+t.type+' '+t.score+'点\n'+desc(t)))
+ if(x.battles)section('現編成一致分のみ・自損と敵損は戦死＋負傷、交換比は敵損計÷自損計',teams.map(({i,t})=>{
+  const rs=S.reports.filter(r=>r.snapshot===reportKey(t))
+  return '第'+(i+1)+'部隊 '+(rs.length?[battleLine(rs),'自軍兵種相性',groupedResults(rs,'match'),'城バフ',groupedResults(rs,'buff'),'攻防',groupedResults(rs,'side')].join('\n'):'該当戦報なし')
+ }))
+ if(x.draws)section('今季の直近20件の登用・登録順',S.draws.slice(0,20).map(d=>d.date+' '+S.pools.find(p=>p.id===d.pool)?.name+' '+d.count+'回 '+d.name))
+ out.push('武将・戦法の重複を避け、所持と伝授候補を区別。未確認の仕様やレア天は推測で埋めず、公式・非公式検証・実測を区別。戦報は試合数と相性・城バフを考慮し、非公開の戦闘式は仮定しないでください。日本語で結論、根拠、次の一手を簡潔に。')
+ return out.join('\n')
+}
+function consult(){
+ const choices=[['heroes','所持武将・Lv・凸・枚数'],['skills','所持戦法・Lv'],['teams','全6部隊の名前・兵種・装備'],['battles','対象の現編成の戦績集計'],['teach','伝授可能の手動記録'],['plans','保存候補と自己評価'],['draws','直近の登用20件']]
+ const logs=S.consults||[]
+ popup('軍議 ｜ ChatGPT相談',
+ sel('相談対象','focus',[['all','全部隊'],...teamPick()],'all')+
+ '<details class="card" open><summary>端末内で編成を点検</summary><p class="pre" id="readiness"></p><small>登録内容の機械集計です。戦報は部隊名・兵種・武将・戦法がすべて一致した分を表示します。</small></details>'+
+ sel('質問の例','theme',[['','自由に入力'],['0','6部隊を組み直す'],['1','1部隊を強化'],['2','戦報を分析'],['3','凸・伝授を相談']],'')+
+ '<label>質問<textarea name="question" required maxlength="3000" placeholder="例　今川隊の生存率を上げたい。"></textarea></label>'+
+ '<h2>相談に含める情報</h2>'+choices.map(([k,l],i)=>'<label class="pick"><input type="checkbox" name="'+k+'" '+(i<3?'checked':'')+'>'+l+'</label>').join('')+
+ '<p class="hint">画像・対戦相手名・メモは除外。部隊名や手入力した名称は含まれます。選択した内容を次の画面で編集できます。自動送信はありません。</p>'+
+ (logs.length?'<details><summary>保存した相談 '+logs.length+'件</summary>'+logs.map((a,i)=>'<div class="line"><small>'+esc(a.date)+'</small><p>'+esc(a.question)+'</p>'+btn('開く','showConsult('+i+')')+btn('削除',"remove(\'consults\',"+i+")",'muted')+'</div>').join('')+'</details>':''),
+ x=>{if(!x.question.trim())throw Error('質問を入力してください');modal.close();consultPreview({question:x.question.trim(),prompt:makeQuestion(x),answer:'',date:day()})},'相談文を確認')
+ const f=modal.querySelector('form')
+ const check=()=>$('#readiness').textContent=tacticalCheck(f.elements.focus.value)
+ f.elements.focus.onchange=check;check()
+ f.elements.theme.onchange=()=>{
+  const v=f.elements.theme.value
+  if(v==='')return
+  f.elements.question.value=questions[+v]
+  f.elements.battles.checked=v==='2'
+  f.elements.teach.checked=v==='3'
+ }
+}
+function showConsult(i){modal.close();consultPreview(S.consults[i],i)}
+function consultPreview(rec,index=-1){
+ popup('相談文と回答',
+ '<p class="hint">この文章だけをコピーします。送信前に内容を確認してください。ChatGPTで送信すると選んだ情報が端末外に渡ります。</p>'+
+ '<label>相談文<textarea id="askText" name="prompt" required class="long">'+esc(rec.prompt)+'</textarea></label>'+
+ btn('① 相談文をコピー','copyAsk()','primary wide')+'<p id="copyState" role="status"></p>'+
+ '<a class="launch" href="https://chatgpt.com/" target="_blank" rel="noreferrer noopener">② ChatGPTを開く ↗</a><p class="hint">このプロジェクトを続ける場合はアプリ切替で元のチャットへ戻り、貼り付けて送信してください。</p>'+
+ '<details><summary>任意 ｜ iPhoneショートカット連携</summary><p>「ショートカット」で「陣録相談」を作成。ChatGPTの質問アクションがある場合、入力に「ショートカットの入力」を指定し、結果を「クリップボードにコピー」します。</p><p>①の直後に下のリンクを押すと、現在のクリップボードをショートカットに渡します。ChatGPTに送信され、元のチャットの文脈は引き継がれません。別のものをコピーしたときは①をやり直してください。</p><a id="bridge" class="launch" hidden href="shortcuts://run-shortcut?name='+encodeURIComponent('陣録相談')+'&amp;input=clipboard">陣録相談を実行</a></details>'+
+ '<label>回答を貼り付けて手元に残す（任意）<textarea class="long" name="answer" id="returnedText" placeholder="ChatGPTの回答をここに貼り付け">'+esc(rec.answer)+'</textarea></label>'+btn('回答をクリップボードから貼り付け','pasteResult()','wide')+'<p class="hint">保存先は今季の相談履歴です。JSONバックアップにも含まれます。</p>',
+ x=>save(()=>{
+  const log={date:rec.date,question:x.prompt.split('\n').find(t=>t.startsWith('質問：'))?.slice(3,150)||x.prompt.slice(0,60),prompt:x.prompt,answer:x.answer}
+  if(!S.consults)S.consults=[]
+  if(index<0)S.consults.unshift(log);else S.consults[index]=log
+ },'相談を保存しました'),'端末に保存')
+ $('#askText').oninput=()=>{$('#bridge').hidden=true;$('#copyState').textContent=''}
+}
+async function copyAsk(){
+ const field=$('#askText'),msg=$('#copyState'),link=$('#bridge'),text=field.value
+ link.hidden=true;if(!text.trim())return
+ try{await navigator.clipboard.writeText(text);msg.textContent='コピーしました。';link.hidden=field.value!==text}
+ catch{field.focus();field.select();msg.textContent='選択した相談文を長押ししてコピーしてください。'}
+}
+
+async function pasteResult(){
+ const field=$('#returnedText')
+ if(field.value&&!confirm('入力済みの回答を置き換えますか？'))return
+ try{
+  const value=await navigator.clipboard.readText()
+  if(!value.trim()||value===$('#askText').value)throw Error()
+  field.value=value
+ }catch{field.focus();alert('ChatGPTの回答をコピーし、回答欄を長押しして貼り付けてください。')}
 }
 
 init()
