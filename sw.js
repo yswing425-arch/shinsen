@@ -1,10 +1,10 @@
 const scope=self.registration.scope
-const prefix='jinroku-'+scope, cache=prefix+'0.4.4'
+const prefix='jinroku-'+scope, cache=prefix+'0.6.1'
 const entry=new URL('index.html',scope).href
 self.oninstall=e=>e.waitUntil((async()=>{
  const c=await caches.open(cache)
  const html=await fetch(entry,{cache:'reload'})
- if(!html.ok||!(await html.clone().text()).includes('陣録 v0.4.4'))throw Error('公開ファイルの反映待ち')
+ if(!html.ok||!(await html.clone().text()).includes('陣録 v0.6.1'))throw Error('公開ファイルの反映待ち')
  await c.put(entry,html)
  await Promise.all(['192.png','512.png','manifest.webmanifest'].map(path=>c.add(new URL(path,scope).href).catch(()=>{})))
  await self.skipWaiting()
